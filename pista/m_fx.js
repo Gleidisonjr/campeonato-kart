@@ -28,7 +28,7 @@ const PT_=new T3.Mesh(g,mt);PT_.frustumCulled=false;PT_.renderOrder=3;PT_.visibl
 const faixa=a=>{const r={start:0,count:0};return(s,n)=>{s*=a.itemSize;n*=a.itemSize;if(a.updateRanges.length){const f=Math.max(s+n,r.start+r.count);s=Math.min(s,r.start);n=f-s}else a.updateRanges.push(r);r.start=s;r.count=n;a.needsUpdate=true}};
 let ip=0,clk=0,vivo=-1,s0=1e9,s1=-1;aP.array.fill(-1e6);const manda=AT.map(faixa);
 const solta=(x,y,z,vx,vy,vz,vida,cor,op,r0,r1,sobe)=>{const i=ip=(ip+1)%NP[nv],o=i*4,P=aP.array,V=aV.array,C=aC.array,D=aD.array;P[o]=x;P[o+1]=y;P[o+2]=z;P[o+3]=clk;V[o]=vx;V[o+1]=vy;V[o+2]=vz;V[o+3]=vida;C[o]=cor.r;C[o+1]=cor.g;C[o+2]=cor.b;C[o+3]=op;D[o]=r0;D[o+1]=r1;D[o+2]=sobe;D[o+3]=rnd()*6.28;if(i<s0)s0=i;if(i>s1)s1=i;if(clk+vida>vivo)vivo=clk+vida};
-const TERRA=['#b9845a','#a8744c','#c4966c'].map(c=>new T3.Color(c)),FUM=new T3.Color('#d6d6d8'),ESC=new T3.Color('#a9abb0');
+const TERRA=['#b9845a','#a8744c','#c4966c'].map(c=>new T3.Color(c)),OURO=['#ffd34d','#ffb800','#fff3b0'].map(c=>new T3.Color(c).multiplyScalar(1.7)),FUM=new T3.Color('#d6d6d8'),ESC=new T3.Color('#a9abb0');
 // ---------- marcas de borracha: fila circular de trechos (os mais velhos são reaproveitados); vetores criados só a partir da Média ----------
 let MA=null,gm=null,mP=null,mC=null,mandaP=null,mandaC=null,im=0,nm=0,m0=1e9,m1=-1;
 const fazMarcas=()=>{const MM=NM[3];gm=new T3.BufferGeometry();mP=new T3.BufferAttribute(new Float32Array(MM*12),3);mC=new T3.BufferAttribute(new Uint8Array(MM*16).fill(255),4,true);mP.setUsage(T3.DynamicDrawUsage);mC.setUsage(T3.DynamicDrawUsage);mandaP=faixa(mP);mandaC=faixa(mC);
@@ -87,6 +87,8 @@ HOOK.frame.push(dt=>{const ks=PK.ks,nk=Math.min(MK,ks.length),t=PK.t,rate=PK.rat
   // nuvens: só perto da câmera e até 5x
   if(sim>0&&ds>1e-4&&rate<=5&&perto&&ds<6){const fx=dx/sim,fz=dz/sim,m=sim*(nv?1:.5),pz=Math.max(ss(.2,.75,bump),off)*ss(12,40,kmh),lado=(q.o??0)>0?-1:1; // lado da zebra: + do eixo = direita do piloto = -x do kart
    if(pz>.02)for(let c=quantas(46*pz*m);c-->0;){const u=rnd(),px=lado*(.55+rnd()*.25),pr=-.6-rnd()*.3;solta(wx(px,pr)-dx*u,.07,wz(px,pr)-dz*u,fx*.28+(rnd()-.5)*1.4,.5+rnd()*.9,fz*.28+(rnd()-.5)*1.4,.7+rnd()*.8,TERRA[rnd()*3|0],.2+.16*pz,.14,.75+rnd()*.5,.12)}
+   // rastro dourado de quem tem a skin exclusiva: brilho rente ao chão atrás das rodas de trás, cresce com a velocidade
+   const ud=k.g.userData.K;if(ud&&ud.dono&&!ud.fan&&nv>=1){const pr=ss(18,60,kmh);if(pr>.02)for(let c=quantas((CEL?120:200)*pr*m);c-->0;){const u=rnd(),px=(rnd()<.5?-1:1)*(.56+rnd()*.14);solta(wx(px,-.95)-dx*u,.1+rnd()*.16,wz(px,-.95)-dz*u,fx*.1+(rnd()-.5)*.5,.12+rnd()*.35,fz*.1+(rnd()-.5)*.5,.6+rnd()*.7,OURO[rnd()*3|0],1,.02+rnd()*.032,.008,.1)}}
    const fu=Math.max(arr*.9,trava*.8);if(fu>.03)for(let c=quantas(30*fu*m);c-->0;){const u=rnd(),px=(rnd()<.5?-1:1)*.64;solta(wx(px,-.75)-dx*u,.1,wz(px,-.75)-dz*u,fx*.16+(rnd()-.5)*.7,.25+rnd()*.4,fz*.16+(rnd()-.5)*.7,.7+rnd()*.7,FUM,.13+.1*fu,.12,.55+rnd()*.4,.25)}}
   if(nv>=2&&rate<=1&&dc2<256&&!k.fim){o.ae+=Math.min(dt,.05)*(kmh<3?7:3+4*(q.thr??0));if(o.ae>1){o.ae=0;solta(wx(-.55,-1.05),.23,wz(-.55,-1.05),-se*.5+(sim?dx/sim*.35:0),.1,-co*.5+(sim?dz/sim*.35:0),.45+rnd()*.35,ESC,.1,.035,.2,.2)}}}
  // relógio das nuvens: anda com a cena (para na pausa); no grid o escape respira em tempo real

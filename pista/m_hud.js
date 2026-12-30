@@ -561,7 +561,7 @@ function atual(){const ks=PK.ks;if(!ks.length)return;const mode=PK.mode,s=seq(),
   let pos=1,gap='';for(let i=0;i<ks.length;i++)if(ks[i]!==foco&&(ks[i].s>foco.s+1e-6||(Math.abs(ks[i].s-foco.s)<=1e-6&&ks[i].d.pos<d.pos)))pos++;
   if(s==='abertura')gap=[kartTx(n,d.n),`larga em ${vagaDe(d)+1}º`,LW<350?'':'melhor '+PK.f3(d.best)].filter(Boolean).join(' · ');
   else if(foco.fim)gap='recebeu a bandeira';else if(t<=0)gap='no grid';else if(pos===1)gap='líder';else{let fr=null;for(let i=0;i<ks.length;i++){const z=ks[i];if(z!==foco&&z.s>foco.s&&(!fr||z.s<fr.s))fr=z}if(fr){const dd=fr.s-foco.s;const de=PELE==='c'?' de ':' atrás de ';gap=dd>=1?`${vz(Math.floor(dd))}${de}${curto(fr.n)}`:`${dec1(dd*(foco.lt||55))} s${de}${curto(fr.n)}`}}
-  const e=PK.eloDe(n),sub=e+'|'+pos+'|'+gap;if(L3.sub!==sub){L3.sub=sub;E.l3s.innerHTML=`<i class="el">${casco(e)}${eloNome(e)}<u>·</u></i>${s==='abertura'?'':`<b>P${pos}</b><u>·</u>`}<span>${esc(gap)}</span>`}
+  const e=PK.eloDe(n),sub=e+'|'+pos+'|'+gap;if(L3.sub!==sub){L3.sub=sub;E.l3s.innerHTML=`<i class="el">${casco(e)}${PK.dono&&n===PK.dono?'Majestade':eloNome(e)}<u>·</u></i>${s==='abertura'?'':`<b>P${pos}</b><u>·</u>`}<span>${esc(gap)}</span>`}
   tg(E.l3,'cp',s!=='abertura'&&(PELE==='c'||ag>L3.ate||(FMT==='emp'&&LH<640)))}
  ve(E.l3,!!l3on);
  // ---------- momentos: faixa de evento ----------

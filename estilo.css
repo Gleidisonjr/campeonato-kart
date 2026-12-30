@@ -879,3 +879,15 @@
 @keyframes tagrei{to{box-shadow:0 0 16px #ff5a00;color:#ffd08a}}
 .pf .tagrei{position:absolute;left:16px;bottom:180px;z-index:3}.elob .emrei{width:104px;height:auto;flex:none}
 @media(prefers-reduced-motion:reduce){.nrei,.tagrei{animation:none}}
+
+/* 30/12: moldura do ranking e entrada animada da ficha (exclusivas) */
+.v-b .rk .rei{padding:4px;background:linear-gradient(100deg,#b97a00,#ffd34d 20%,#fffbe0 32%,#ffb800 45%,#b97a00 60%,#ffd34d 80%,#b97a00);background-size:250% 100%;animation:ourorei 3.2s linear infinite}
+.entr{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;visibility:hidden;animation:entrv 1.9s}
+.entr u{position:absolute;top:0;bottom:0;width:51%;background:repeating-linear-gradient(90deg,#4a0410 0 10px,#8d0a1f 22px,#c2142f 30px,#8d0a1f 38px,#4a0410 50px)}
+.entr u:nth-child(1){left:0;border-right:5px solid #ffd05a;animation:entre 1.9s cubic-bezier(.7,0,.3,1) both}.entr u:nth-child(2){right:0;border-left:5px solid #ffd05a;animation:entrd 1.9s cubic-bezier(.7,0,.3,1) both}
+.entr img{position:absolute;left:50%;top:50%;width:190px;height:auto;margin:-120px 0 0 -95px;animation:entrc 1.9s both}
+@keyframes entrv{0%,99%{visibility:visible}}
+@keyframes entre{0%,48%{transform:none}100%{transform:translateX(-104%)}}
+@keyframes entrd{0%,48%{transform:none}100%{transform:translateX(104%)}}
+@keyframes entrc{0%{transform:scale(.3);opacity:0}22%{transform:scale(1.12);opacity:1}30%,55%{transform:scale(1);opacity:1}80%,100%{transform:scale(1.7);opacity:0}}
+@media(prefers-reduced-motion:reduce){.entr{display:none}.v-b .rk .rei{animation:none}}
