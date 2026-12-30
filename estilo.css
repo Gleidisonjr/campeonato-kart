@@ -869,3 +869,13 @@
 
 .v-b .abre.zero h1{font-size:clamp(52px,20cqw,92px);line-height:.88;padding:10px 16px 0}.zero>p{padding:14px 16px 0;max-width:32ch}.zero>img{display:block;width:88%;margin:-6px 0 -4px 9%}
 .gz{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.gz button{position:relative;display:grid;justify-items:center;gap:8px;padding:16px 8px 12px;background:#000;color:#fff;overflow:hidden;border:0;border-bottom:5px solid var(--ca,#ffd500)}.gz .eu{outline:3px solid #ffd500;outline-offset:-3px}.gz b{font-size:25px;line-height:1;text-transform:uppercase}
+
+/* só do Junior: nome em ouro líquido, etiqueta e emblema */
+.nrei{background-image:linear-gradient(100deg,#b97a00,#ffd34d 20%,#fffbe0 32%,#ffb800 45%,#b97a00 60%,#ffd34d 80%,#b97a00)!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent;animation:ourorei 3.2s linear infinite}
+.nrei.esc{background-image:linear-gradient(100deg,#6b3f00,#b47500 20%,#e3a81c 32%,#a86800 45%,#6b3f00 60%,#b47500 80%,#6b3f00)!important}
+@keyframes ourorei{to{background-position:-250% 0}}
+.v-b .pf .nm.mrei{background:#1b0a33}
+.tagrei{display:inline-flex;align-items:center;gap:6px;background:#0a0a0a;color:#ff8a1f;border:2px solid #ff5a00;font-weight:800;font-size:14px;line-height:1;padding:7px 11px;white-space:nowrap;animation:tagrei 1.6s infinite alternate}.tagrei svg{width:16px;height:16px;fill:currentColor}
+@keyframes tagrei{to{box-shadow:0 0 16px #ff5a00;color:#ffd08a}}
+.pf .tagrei{position:absolute;left:16px;bottom:180px;z-index:3}.elob .emrei{width:104px;height:auto;flex:none}
+@media(prefers-reduced-motion:reduce){.nrei,.tagrei{animation:none}}
