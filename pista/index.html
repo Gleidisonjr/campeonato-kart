@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Proposta do app de kart</title>
+<meta name="claude:search" content="Portuguese proposal page: a detailed interactive 3D model of the municipal kart track in Várzea Grande, Brazil, with broadcast-style cameras, a timing tower, a mini map, a race replay rebuilt from the timing sheets and a ghost comparison of two drivers' best laps.">
+<style>@font-face{font-family:"Saira Condensed";font-weight:600;font-style:normal;font-display:swap;src:url(fontes/sc600.woff2) format("woff2")}@font-face{font-family:"Saira Condensed";font-weight:800;font-style:normal;font-display:swap;src:url(fontes/sc800.woff2) format("woff2")}@font-face{font-family:"Saira";font-weight:400;font-style:normal;font-display:swap;src:url(fontes/s400.woff2) format("woff2")}@font-face{font-family:"Saira";font-weight:600;font-style:normal;font-display:swap;src:url(fontes/s600.woff2) format("woff2")}</style>
+<style>
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}body{position:fixed;inset:0;width:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{background:#14090a;color:#fff;font:15px/1.4 Saira,system-ui,sans-serif;height:100dvh;overflow:hidden}
+button{font:600 15px/1.2 Saira,system-ui,sans-serif;color:#fff;background:#ffffff1f;border:0;border-radius:6px;min-height:44px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#ffd61f;color:#1b1312}:focus-visible{outline:3px solid #ffd61f;outline-offset:2px}
+#st{position:fixed;inset:0;overflow:hidden;background:#9fc4dc;touch-action:none}canvas{display:block;width:100%;height:100%}
+.pn{position:absolute;background:#120708e6;border-radius:8px;box-shadow:0 2px 10px #0006}
+footer{display:none}
+#volta{display:none}.emb #volta{display:inline-flex;align-items:center;justify-content:center;position:fixed;z-index:60;left:calc(.45rem + var(--al,env(safe-area-inset-left,0px)));top:calc(4px + var(--at,env(safe-area-inset-top,0px)));background:#0000006b;font-size:26px;padding:0;min-width:44px;transition:opacity .28s}
+#prep{left:50%;top:42%;transform:translate(-50%,-50%);padding:14px 22px 16px;z-index:8;font-weight:600;white-space:nowrap}#prep[hidden]{display:none}#prep span{display:block;height:5px;margin-top:10px;border-radius:3px;background:#ffffff2b;overflow:hidden}#prep i{display:block;height:100%;background:#ffd61f;transform-origin:0 0;transform:scaleX(0)}
+@media(max-width:560px){button{padding:6px 10px;font-size:14px}}
+/* tela de carga: base; o hud.css pode redesenhar por cima */
+#carga{position:absolute;inset:0;z-index:50;display:grid;place-items:end center;background:#14090a;color:#fff;overflow:hidden;transition:opacity .3s}#carga .cgf{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}#carga .cgc{position:relative;display:grid;gap:10px;width:min(320px,80vw);padding-bottom:calc(9vh + env(safe-area-inset-bottom,0px));text-shadow:0 1px 4px #000}
+.cgt{font:800 34px/1 "Saira Condensed","Arial Narrow",sans-serif}.cge{font:600 16px/1.3 Saira,system-ui,sans-serif}.cgb{height:6px;background:#ffffff33;overflow:hidden}.cgb i{display:block;height:100%;background:#ffd500;transform-origin:0 0;transform:scaleX(.02);transition:transform .25s linear;will-change:transform}.cgd{margin:6px 0 0;font-size:14px}.cgd b{color:#ffd500;margin-right:6px}.cgr{opacity:.75;font-size:11px}
+</style><link rel="stylesheet" href="hud.css"></head><body>
+<button id="volta" type="button" aria-label="Voltar" onclick="if(window.PK&&PK.api)PK.api.sair();else if(parent!==window)parent.postMessage({tipo:'kart:sair'},location.protocol==='file:'?'*':location.origin)">‹</button>
+<div id="st"><div id="carga" role="status"><img class="cgf" id="capa" alt="" decoding="async"><i class="cg1"></i><i class="cg2"></i><div class="cgc"><b class="cgt">Pista 3D</b><span class="cge" id="cargat">Abrindo o kartódromo…</span><span class="cgb"><i id="cargab"></i></span><p class="cgd"><b>Dica</b><span>Durante a corrida, toque na tela para ver os controles.</span></p><small class="cgr">Traçado: © colaboradores do OpenStreetMap</small></div></div><script>{let h='';try{h=localStorage.getItem('kart.hora')||''}catch(e){}document.getElementById('capa').src=/noite/.test(location.hash+h)?'capa_noite.jpg':'capa_dia.jpg'}</script><canvas id="c" aria-label="Pista em 3D. Arraste para girar; use dois dedos ou a roda do mouse para aproximar."></canvas>
+<div id="prep" class="pn" role="status" hidden>Preparando a corrida…<span><i></i></span></div>
+</div>
+<!-- fora da vista: botões que m_luz.js e m_som.js penduram em #ext e os textos que o HUD copia para "Sobre e créditos" -->
+<footer hidden><div id="ext"></div><p id="tx"></p><p class="cd" style="font-size:12px;opacity:.75;margin:6px 0 0">Kart: “Go-kart”, de <a style="color:inherit" href="https://sketchfab.com/Chenchanchong" target="_blank" rel="noopener">Chenchanchong</a>, licença <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modificado. Piloto e capacete: MakeHuman, CC0.</p></footer>
+<!-- Os programas entram pelo carregador do fim da página, na ordem em que aparecem aqui, um por vez e com um respiro entre eles (a tela de carga aparece já e anda).
+     Módulo novo: acrescente uma linha igual às outras, no lugar certo da ordem. -->
+<script type="modulo" src="three.js"></script>
+<script type="modulo" src="pista.js"></script>
+<script type="modulo" src="kart3d.js"></script>
+<script type="modulo" src="din.js"></script>
+<script type="modulo" data-nome="index.html">{
+const T3=THREE,{PX,LEN,P:PT}=TRACK,$=i=>document.getElementById(i);
+const V=(x,y,z)=>new T3.Vector3(x,y,z),m=(x,y)=>[(x-636)*PX,(y-412)*PX],px=a=>a.map(p=>m(p[0],p[1]));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647},rr=(a,b)=>a+rnd()*(b-a);
+
+// ================= traçado =================
+const N=PT.length,DS=LEN/N,W=4,at=(a,i)=>a[((i%a.length)+a.length)%a.length];
+const TG=PT.map((_,i)=>{const a=at(PT,i-1),b=at(PT,i+1),l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/l,(b[1]-a[1])/l]});
+const smooth=(a,w,n=1)=>{for(;n--;)a=a.map((_,i)=>{let s=0;for(let k=-w;k<=w;k++)s+=at(a,i+k);return s/(2*w+1)});return a};
+// curvatura: positiva = curva para a direita
+const CURV=smooth(TG.map((t,i)=>{const a=at(TG,i-1),b=at(TG,i+1);return Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1])/(2*DS)}),2,2);
+// linha de corrida: distância lateral ao eixo em cada ponto (m, + = direita), calculada fora do navegador por gera_linha.py
+// (mínima curvatura + ajuste por tempo de volta, com o kart cabendo na pista: até W-0,7 m do eixo; mais na reta larga)
+const OFF=[3.26,3.26,3.26,3.25,3.18,3.08,2.92,2.73,2.48,2.19,1.86,1.47,1.01,.48,-.11,-.71,-1.28,-1.8,-2.25,-2.62,-2.87,-3,-2.99,-2.83,-2.53,-2.09,-1.51,-.79,.05,.89,1.64,2.2,2.58,2.82,2.96,3.02,3.01,2.95,2.87,2.83,2.87,2.94,3,3.01,3,2.99,3.02,3.07,3.14,3.2,3.2,3.09,2.83,2.46,2.04,1.61,1.22,.88,.61,.4,.21,.01,-.18,-.34,-.45,-.49,-.43,-.26,-.04,.16,.29,.41,.6,.92,1.32,1.73,2.09,2.39,2.6,2.73,2.78,2.76,2.68,2.55,2.37,2.15,1.9,1.63,1.34,1.05,.78,.54,.34,.21,.14,.13,.17,.26,.39,.57,.78,1.02,1.28,1.55,1.83,2.1,2.36,2.61,2.83,3.01,3.15,3.25,3.28,3.26,3.16,2.99,2.74,2.43,2.07,1.67,1.24,.79,.33,-.15,-.63,-1.09,-1.51,-1.86,-2.17,-2.45,-2.71,-2.95,-3.14,-3.25,-3.3,-3.3,-3.26,-3.19,-3.12,-3.05,-2.96,-2.81,-2.58,-2.27,-1.87,-1.41,-.92,-.43,.01,.4,.73,.99,1.18,1.3,1.35,1.33,1.25,1.1,.89,.64,.36,.04,-.29,-.63,-.97,-1.31,-1.63,-1.93,-2.19,-2.42,-2.6,-2.75,-2.85,-2.93,-2.98,-3.01,-3.03,-3.03,-3.03,-3.03,-3.02,-3.02,-3.03,-3.04,-3.07,-3.1,-3.14,-3.19,-3.23,-3.26,-3.29,-3.3,-3.3,-3.29,-3.26,-3.22,-3.15,-3.06,-2.93,-2.77,-2.57,-2.33,-2.06,-1.75,-1.42,-1.06,-.69,-.31,.07,.45,.81,1.16,1.49,1.79,2.05,2.27,2.47,2.64,2.78,2.9,3,3.08,3.14,3.19,3.23,3.25,3.27,3.29,3.29,3.3,3.3,3.3,3.3,3.3,3.3,3.3,3.3,3.3,3.3,3.3,3.3,3.3,3.3,3.3,3.29,3.28,3.26,3.24,3.2,3.16,3.1,3.03,2.94,2.83,2.7,2.55,2.38,2.17,1.92,1.63,1.3,.92,.5,.04,-.45,-.96,-1.45,-1.9,-2.27,-2.57,-2.8,-2.98,-3.12,-3.21,-3.28,-3.3,-3.3,-3.25,-3.18,-3.07,-2.95,-2.8,-2.64,-2.45,-2.23,-2,-1.74,-1.51,-1.35,-1.31,-1.36,-1.49,-1.68,-1.92,-2.17,-2.42,-2.66,-2.86,-3.03,-3.16,-3.25,-3.3,-3.3,-3.23,-3.06,-2.82,-2.56,-2.28,-1.92,-1.41,-.7,.12,.92,1.59,2.11,2.5,2.76,2.93,3.02,3.06,3.05,2.98,2.85,2.65,2.38,2.05,1.63,1.12,.52,-.13,-.73,-1.23,-1.63,-1.92,-2.11,-2.21,-2.22,-2.15,-1.99,-1.74,-1.38,-.96,-.52,-.09,.31,.64,.9,1.08,1.2,1.26,1.26,1.19,1.05,.87,.65,.41,.11,-.26,-.74,-1.26,-1.78,-2.24,-2.62,-2.93,-3.15,-3.27,-3.29,-3.19,-2.99,-2.69,-2.32,-1.94,-1.59,-1.31,-1.08,-.87,-.66,-.46,-.33,-.29,-.34,-.47,-.66,-.92,-1.23,-1.58,-1.94,-2.27,-2.53,-2.73,-2.91,-3.07,-3.21,-3.3,-3.3,-3.26,-3.16,-3.02,-2.81,-2.5,-2.06,-1.57,-1.14,-.84,-.62,-.4,-.11,.27,.77,1.39,2.03,2.57,2.89,3.04,3.08,3.06,2.95,2.75,2.44,2.05,1.61,1.17,.71,.2,-.37,-.94,-1.44,-1.83,-2.1,-2.25,-2.31,-2.25,-2.08,-1.8,-1.44,-1.02,-.57,-.12,.32,.74,1.13,1.48,1.81,2.1,2.36,2.59,2.79,2.96,3.26,3.26];
+// velocidade na linha (m/s na escala do mapa): kart de aluguel de 13 hp, máximo de 78 km/h e volta de 52,949 s com a pista contada como 1.000 m (aderência lateral 1,60 g)
+const vel=[16.64,16.76,16.88,16.98,17.08,17.16,17.25,17.34,17.42,17.5,17.59,17.66,17.39,16.4,15.33,14.22,13.16,12.39,11.9,11.44,10.92,10.57,10.52,10.52,10.62,10.73,10.86,11.04,11.28,11.55,10.75,10.07,10.01,10.01,10.11,10.23,10.37,10.48,10.6,10.75,10.94,11.16,11.38,11.57,11.74,11.87,12,12.12,12.23,12.34,12.45,12.55,12.65,12.77,12.89,13.03,13.19,13.36,13.54,13.74,13.94,14.14,14.33,14.49,14.65,14.82,14.99,15.15,15.28,15.4,15.54,15.69,15.83,15.94,16.04,16.14,16.24,16.33,16.4,16.46,16.51,16.57,16.63,16.69,16.77,16.84,16.91,16.99,17.07,17.16,17.24,17.32,17.4,17.49,17.56,17.64,17.72,17.8,17.88,17.95,18.03,18.1,18.18,18.25,18.32,18.39,18.46,18.53,18.6,18.67,18.73,18.79,18.85,18.92,18.98,19.04,19.11,19.17,19.24,19.3,19.35,19.4,19.45,19.48,19.5,18.83,17.98,17.13,16.36,15.67,15.13,14.57,14.16,13.89,13.83,13.83,13.9,13.98,14.05,14.13,14.2,14.29,14.38,14.48,14.6,14.73,14.87,15.01,15.14,15.28,15.42,15.54,15.67,15.78,15.9,16.01,16.12,16.22,16.33,16.43,16.53,16.62,16.72,16.81,16.89,16.97,17.05,17.12,17.19,17.25,17.31,17.36,17.41,17.47,17.52,17.57,17.62,17.67,17.72,17.77,17.82,17.87,17.92,17.96,18.01,18.05,18.09,18.13,18.16,18.2,18.23,18.25,18.28,18.31,18.33,18.36,18.39,18.42,18.45,18.48,18.51,18.55,18.59,18.63,18.68,18.72,18.77,18.82,18.88,18.93,18.98,19.04,19.09,19.15,19.19,19.25,19.3,19.35,19.4,19.45,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.5,19.49,19.3,18.92,18.55,18.44,18.15,18.07,18.07,18.07,18.07,18.08,18.08,18.1,18.11,18.13,18.16,18.2,18.25,18.29,18.34,18.38,18.43,18.47,18.52,18.56,18.61,18.65,18.69,18.73,18.76,18.8,18.83,18.87,18.91,18.96,19,19.02,19.04,19.09,19.15,19.2,18.71,17.87,17.42,17.17,17.1,17.1,17.12,17.13,17.15,17.16,17.18,17.21,17.25,17.28,17.33,17.39,17.48,17.58,17.68,17.78,17.87,17.95,18.02,18.09,18.14,18.19,18.24,18.28,18.32,18.37,18.42,18.47,18.52,18.58,18.63,18.68,18.73,18.78,18.83,18.87,18.91,18.95,18.99,19.03,19.08,19.11,19.13,19.03,18.24,17.55,17.2,17.13,17.13,17.14,16.89,16.83,16.83,16.85,16.87,16.9,16.92,16.95,16.99,17.05,17.12,17.21,17.29,17.35,17.41,17.47,17.53,17.59,17.05,16.13,15.14,14.07,12.95,11.84,10.88,10.2,9.76,9.21,8.79,8.74,8.74,8.83,8.97,9.13,9.32,9.54,9.81,10.09,10.4,10.7,10.98,11.22,11.46,11.73,11.96,12.14,11.74,11.22,11.17,11.17,11.27,11.36,11.46,11.55,11.67,11.82,12,12.22,12.47,12.7,12.92,13.13,13.35,13.55,13.72,13.89,14.04,14.19,14.35,14.51,14.68,14.84,15,15.16,15.31,15.46,15.6,15.74,15.87,16,16.12,16.24,16.37,16.46,16.56];
+const LP=PT.map((p,i)=>[p[0]-TG[i][1]*OFF[i],p[1]+TG[i][0]*OFF[i]]),LD=LP.map((p,i)=>{const q=at(LP,i+1);return Math.hypot(q[0]-p[0],q[1]-p[1])});
+// curvatura da própria linha (direção e inclinação do piloto)
+const KL=smooth(LP.map((p,i)=>{const a=at(LP,i-1),b=at(LP,i+1),bx=p[0]-a[0],bz=p[1]-a[1],fx=b[0]-p[0],fz=b[1]-p[1];return 2*(bx*fz-bz*fx)/(at(LD,i-1)*LD[i]*Math.hypot(b[0]-a[0],b[1]-a[1]))}),1,1);
+const LMX=OFF.map(o=>Math.max(W-.7,o)),LMN=OFF.map(o=>Math.min(.7-W,o)); // até onde o kart pode ir para cada lado
+const TAB=[0];for(let i=0;i<N;i++)TAB.push(TAB[i]+LD[i]/((vel[i]+at(vel,i+1))/2));const TT=TAB[N];
+const posOf=f=>{const t=f*TT;let a=0,b=N;while(b-a>1){const c=a+b>>1;TAB[c]<=t?a=c:b=c}return(a+(t-TAB[a])/(TAB[b]-TAB[a]))/N};
+const timeOf=p=>{const x=p*N,i=Math.min(N-1,x|0);return(TAB[i]+(TAB[i+1]-TAB[i])*(x-i))/TT};
+// pose na fração p da volta: lat desloca para o lado, ab/w misturam com uma posição fixa (grid), fo é quanto da linha de corrida o kart usa
+const pose=(p,lat=0,ab=null,w=1,fo=1)=>{p=((p%1)+1)%1;const m=Math.abs(lat)/2,g=ab==null?fo:fo*w,
+ pt=x=>{const i=Math.floor(x),f=x-i,L=a=>at(a,i)*(1-f)+at(a,i+1)*f,L2=(a,k)=>at(a,i)[k]*(1-f)+at(a,i+1)[k]*f,lo=L(LMN),hi=L(LMX),oo=cl(cl(L(OFF)*fo,lo+m,hi-m)+lat,lo,hi),o=ab==null?oo:ab*(1-w)+oo*w;return[L2(PT,0)-L2(TG,1)*o,L2(PT,1)+L2(TG,0)*o,L]},
+ x=p*N,c=pt(x),a=pt(x-.6),b=pt(x+.6),L=c[2];return{x:c[0],z:c[1],a:Math.atan2(b[0]-a[0],b[1]-a[1]),k:L(CURV)*(1-g)+L(KL)*g,v:L(vel)}};
+const side=(i,o)=>{const p=at(PT,i),t=at(TG,i);return[p[0]-t[1]*o,p[1]+t[0]*o]}; // ponto ao lado da pista: o>0 fica à direita
+const ptAt=(d,o)=>{const x=(((d/DS)%N)+N)%N,i=x|0,f=x-i,a=PT[i],b=at(PT,i+1),t=TG[i],u=at(TG,i+1),tx=t[0]*(1-f)+u[0]*f,tz=t[1]*(1-f)+u[1]*f;return[a[0]*(1-f)+b[0]*f-tz*o,a[1]*(1-f)+b[1]*f+tx*o,tx,tz]};
+// a corrida (tabelas, disputas, ritmo) mora no din.js
+const DIN=window.criaDIN({LEN,N,W,DS,PT,CURV,OFF,KL,LD,vel,TT,at,cl,posOf,side,get PIT(){return PIT},get HEAT(){return HEAT},get heat(){return heat}});
+const CV=[];{let i0=CURV.findIndex(k=>Math.abs(k)<.012),cur=null;for(let j=0;j<N;j++){const i=(i0+j)%N,k=CURV[i],s=Math.abs(k)>.016?Math.sign(k):0;if(cur&&s!==cur.s){if(cur.n*DS>9)CV.push(cur);cur=null}if(s){cur??={s,i,n:0};cur.n++}}CV.sort((a,b)=>a.i-b.i);CV.forEach((c,n)=>{c.name='Curva '+(n+1);c.mid=(c.i+(c.n>>1))%N})}
+const CVI=PT.map((_,i)=>CV.find(c=>((i-c.i+N)%N)<c.n)),curva=p=>CVI[Math.floor((((p%1)+1)%1)*N)]; // curva em cada ponto do traçado (undefined = reta)
+const PIT=px([[486,542],[528,526],[568,511],[658,476],[753,439],[783,432],[806,424],[850,432],[874,427],[890,408],[897,392]]);
+const BLD=[m(545,489),m(757,402)]; // eixo do galpão dos boxes
+const OBST=[...PT,...Array.from({length:14},(_,k)=>[BLD[0][0]+(BLD[1][0]-BLD[0][0])*(k-3)/10,BLD[0][1]+(BLD[1][1]-BLD[0][1])*(k-3)/10])];
+const clear=(x,z,i)=>{let d=1e9;OBST.forEach((p,j)=>{if(j<N){const q=Math.abs(j-i);if(Math.min(q,N-q)<22)return}d=Math.min(d,Math.hypot(p[0]-x,p[1]-z))});return d};
+const LOT=px([[170,99],[846,-131],[1096,533],[452,799]]),inPoly=(P,x,z)=>{let w=0;for(let a=0;a<P.length;a++){const p=P[a],r=P[(a+1)%P.length];if((p[1]>z)!==(r[1]>z)&&x<(r[0]-p[0])*(z-p[1])/(r[1]-p[1])+p[0])w^=1}return w};
+const outside=(i,d,lot)=>{const sc=p=>{const c=clear(p[0],p[1],i);return lot&&!inPoly(LOT,p[0],p[1])?c-100:c},a=side(i,d),b=side(i,-d),ca=sc(a),cb=sc(b);return ca>cb?[...a,ca]:[...b,cb]};
+const TVC=Array.from({length:11},(_,k)=>{const i=Math.round((k+.5)*N/11);let p=outside(i,12,1);if(p[2]<W+3)p=outside(i,8.5,1);return{i,p:[p[0],3.2+((k*7)%5)*1.1,p[1]]}});
+
+// ================= cena =================
+// suavização de bordas do próprio canvas (MSAA): só onde o desenho vai direto para a tela. Nos níveis 2 e 3 o pós-processamento já faz a dele e
+// o MSAA do canvas seria memória e banda jogadas fora. Em celular ele é resolvido dentro do chip gráfico, barato na resolução dos níveis 0 e 1.
+const NIVEL0=(()=>{const q=/(?:^|[#,&])q([0-3])\b/.exec(location.hash);if(q)return +q[1];try{const s=localStorage.getItem('kart.qualidade');if(/^[0-3]$/.test(s||''))return +s}catch(e){}return -1})();
+const CELU=/(?:^|[#,&])cel(?:$|[,&])/.test(location.hash)||(navigator.maxTouchPoints||0)>0&&matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent),AA=CELU||(NIVEL0>=0?NIVEL0<2:(navigator.maxTouchPoints||0)>0||(navigator.hardwareConcurrency||4)<8);
+const R=new T3.WebGLRenderer({canvas:$('c'),antialias:AA,alpha:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.enabled=true;R.shadowMap.type=T3.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;R.toneMapping=T3.ACESFilmicToneMapping;R.toneMappingExposure=.95;
+const S=new T3.Scene(),SUN=V(.62,.66,-.42).normalize();S.fog=new T3.Fog('#c9dde6',240,1500);
+const skyMat=new T3.ShaderMaterial({side:T3.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new T3.Color('#2f78cf')},hor:{value:new T3.Color('#cfe2ea')},sun:{value:SUN}},
+ vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform vec3 top,hor,sun;varying vec3 d;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,top,pow(y,.42));float s=max(dot(v,sun),0.);c+=vec3(1.,.92,.75)*(pow(s,600.)*3.+pow(s,10.)*.16);
+vec2 q=v.xz/(v.y+.18)*1.6;float k=n(q)*.55+n(q*2.3)*.3+n(q*5.)*.15;c=mix(c,vec3(1.),smoothstep(.56,.8,k)*smoothstep(.02,.3,v.y)*.75);
+if(v.y<0.)c=mix(hor,vec3(.5,.56,.42),min(1.,-v.y*5.));gl_FragColor=vec4(c,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`});
+S.add(new T3.Mesh(new T3.SphereGeometry(1900,32,16),skyMat));
+S.add(new T3.HemisphereLight('#dfeeff','#7a6a4a',.55));
+const sun=new T3.DirectionalLight('#fff2dc',3.1);sun.position.copy(SUN).multiplyScalar(300);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-200,right:200,top:200,bottom:-200,near:40,far:640});sun.shadow.bias=-.0005;sun.shadow.normalBias=.12;S.add(sun);
+const std=(c,o={})=>new T3.MeshStandardMaterial({color:c,roughness:.9,envMapIntensity:.55,...o});
+let GRP=S;const GRS={},grp=n=>{const g=new T3.Group();g.name=n;S.add(g);GRS[n]=g;return GRP=g},HOOK={frame:[],setup:[],ui:[],resize:[],dom:[],pronto:[],dados:[],ativo:[],seq:[],corte:[],folga:[],opcao:[],render:null,camera:null,tempo:null,ritmo:null};
+const add=(g,mt,cast,rec=true,par=GRP)=>{const q=new T3.Mesh(g,mt);q.castShadow=!!cast;q.receiveShadow=rec;par.add(q);return q};
+const cvs=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
+const tex=(c,rep)=>{const t=new T3.CanvasTexture(c);t.colorSpace=T3.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=T3.RepeatWrapping}return t};
+const FONT='"Saira Condensed","Arial Narrow",Arial,sans-serif';
+
+// O cenário (chão, pista, zebras, pneus, boxes, carros, cerca, árvores, casas, placas) é dos módulos; aqui ficam só os grupos vazios e as ferramentas.
+for(const n of['chao','pista','zebras','pneus','boxes','carros','placas','cerca','arvores','casas'])grp(n);GRP=S;
+const noise=(s,base,amp,n,r)=>tex(cvs(s,s,(x,w)=>{x.fillStyle=`rgb(${base},${base},${base})`;x.fillRect(0,0,w,w);for(let i=0;i<n;i++){const v=cl(base+(rnd()-.5)*amp*2,0,255)|0;x.fillStyle=`rgba(${v},${v},${v},${.35+rnd()*.5})`;const q=r*(.4+rnd());x.beginPath();x.ellipse(rnd()*w,rnd()*w,q,q*(.4+rnd()*.6),rnd()*3,0,7);x.fill()}}),true);
+const detail=(mat,t,k)=>{t.colorSpace=T3.NoColorSpace;mat.onBeforeCompile=s=>{s.uniforms.det={value:t};s.fragmentShader='uniform sampler2D det;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=texture2D(det,vMapUv*'+k.toFixed(1)+').rgb*1.75;')};return mat};
+const strip=(pts,a,b,y,mt,closed,uvk=1/7)=>{const P=[],U=[],I=[],n=pts.length,tg=i=>{const p=closed?at(pts,i-1):pts[Math.max(0,i-1)],q=closed?at(pts,i+1):pts[Math.min(n-1,i+1)],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return[(q[0]-p[0])/l,(q[1]-p[1])/l]},f=v=>typeof v==='function';
+ const e=closed?n+1:n;for(let i=0;i<e;i++){const p=pts[i%n],t=tg(i%n);[a,b].forEach((o,k)=>{const oo=f(o)?o(i%n):o,x=p[0]-t[1]*oo,z=p[1]+t[0]*oo;P.push(x,f(y)?y(k):y,z);U.push(x*uvk,z*uvk)});if(i<e-1)I.push(2*i,2*i+2,2*i+1,2*i+1,2*i+2,2*i+3)}
+ const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(P,3));g.setAttribute('uv',new T3.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();mt.side=T3.DoubleSide;return add(g,mt)};
+const flat=(pts,y,mt)=>{const g=new T3.ShapeGeometry(new T3.Shape(pts.map(p=>new T3.Vector2(p[0],-p[1]))));g.rotateX(-Math.PI/2);const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/7,u.getY(i)/7);const q=add(g,mt);q.position.y=y;return q};
+const white=std('#efede6',{roughness:.7}),preg=f=>{let v;return()=>v??=f()};
+const asph=preg(()=>std('#fff',{map:noise(256,64,26,6000,1.4),roughness:.82})),conc=preg(()=>std('#bdb8ac',{map:noise(256,205,30,2500,2.5),roughness:.95})); // só se algum módulo pedir (PK.asph, PK.conc)
+const WIDE=i=>{const p=PT[i];return p[0]<-88&&p[1]>-70&&p[1]<78}; // reta larga do fundo
+// ---------- geometria: utilidades ----------
+const TF=(g,p=[0,0,0],r=[0,0,0],s=[1,1,1])=>{g=g.index?g.toNonIndexed():g;g.applyMatrix4(new T3.Matrix4().compose(V(...p),new T3.Quaternion().setFromEuler(new T3.Euler(...r)),V(...s)));return g};
+const merge=gs=>{const n=gs.reduce((a,g)=>a+g.attributes.position.count,0),p=new Float32Array(n*3),q=new Float32Array(n*3);let o=0;for(const g of gs){p.set(g.attributes.position.array,o);q.set(g.attributes.normal.array,o);o+=g.attributes.position.array.length}const b=new T3.BufferGeometry();b.setAttribute('position',new T3.BufferAttribute(p,3));b.setAttribute('normal',new T3.BufferAttribute(q,3));return b};
+const rb=(w,h,d,r=.04)=>{r=Math.min(r,w/2-.001,d/2-.001);const b=Math.min(r*.6,h/2-.001),s=new T3.Shape(),x=w/2-b,z=d/2-b,k=Math.max(r-b,.001);s.moveTo(-x+k,-z);s.lineTo(x-k,-z);s.quadraticCurveTo(x,-z,x,-z+k);s.lineTo(x,z-k);s.quadraticCurveTo(x,z,x-k,z);s.lineTo(-x+k,z);s.quadraticCurveTo(-x,z,-x,z-k);s.lineTo(-x,-z+k);s.quadraticCurveTo(-x,-z,-x+k,-z);
+ const g=new T3.ExtrudeGeometry(s,{depth:h-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:3,curveSegments:5});g.rotateX(-Math.PI/2);g.translate(0,-h/2+b,0);return g};
+const limb=(a,b,r,cap=true)=>{const A=V(...a),B=V(...b),d=B.clone().sub(A),l=d.length(),g=(cap?new T3.CapsuleGeometry(r,l,3,8):new T3.CylinderGeometry(r,r,l,8)).toNonIndexed();g.applyMatrix4(new T3.Matrix4().compose(A.add(B).multiplyScalar(.5),new T3.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()),V(1,1,1)));return g};
+const box=(w,h,d)=>new T3.BoxGeometry(w,h,d),cyl=(r,h,n=12)=>new T3.CylinderGeometry(r,r,h,n);
+const inst=(g,mt,list,f,cast=true)=>{const im=new T3.InstancedMesh(g,mt,list.length),o=new T3.Object3D(),c=new T3.Color();list.forEach((v,i)=>{o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);const col=f(o,v,i);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(col)im.setColorAt(i,c.set(col))});im.castShadow=cast;im.receiveShadow=true;GRP.add(im);return im};
+
+const B0=V(BLD[0][0],0,BLD[0][1]),BD=V(BLD[1][0]-BLD[0][0],0,BLD[1][1]-BLD[0][1]),BL=BD.length(),box0=new T3.Group();box0.position.copy(B0);box0.rotation.y=Math.atan2(-BD.z,BD.x);S.add(box0);
+const sign=(t,w,h,bg='#d1121b',fg='#fff',sub)=>tex(cvs(1024,Math.round(1024*h/w),(x,W2,H2)=>{x.fillStyle=bg;x.fillRect(0,0,W2,H2);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';x.font=`800 ${H2*(sub?.5:.62)}px ${FONT}`;x.fillText(t,W2/2,H2*(sub?.4:.54),W2*.94);if(sub){x.font=`600 ${H2*.24}px ${FONT}`;x.fillText(sub,W2/2,H2*.78,W2*.9)}}));
+// linha de chegada, grid, pórtico com luzes, cabine e bandeira
+grp('largada');
+const START=new T3.Group(),LUZ=[];{const p=pose(0);START.position.set(PT[0][0],0,PT[0][1]);START.rotation.y=p.a;GRP.add(START);
+ const ck=tex(cvs(128,32,x=>{for(let i=0;i<16;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#111':'#fff';x.fillRect(i*8,j*8,8,8)}}));ck.magFilter=T3.NearestFilter;
+ const g=new T3.PlaneGeometry(W*2,1.6);g.rotateX(-Math.PI/2);add(g,new T3.MeshStandardMaterial({map:ck,roughness:.7}),0,true,START).position.y=.045;
+ {const gs=[];for(let k=0;k<16;k++){const q=ptAt(-(2.2+k*2.6),k%2?1.5:-1.5),a=Math.atan2(q[2],q[3]),M4=new T3.Matrix4().compose(V(q[0],.046,q[1]),new T3.Quaternion().setFromEuler(new T3.Euler(0,a,0)),V(1,1,1));for(const b of [TF(box(1.5,.01,.12),[0,0,1.05]),TF(box(.12,.01,.9),[-.7,0,.6]),TF(box(.12,.01,.9),[.7,0,.6])]){b.applyMatrix4(M4);gs.push(b)}}add(merge(gs),white,0,true)}
+ const st=std('#2a2c31',{metalness:.6,roughness:.4}),tr=[];for(const s of[-1,1]){tr.push(TF(box(.3,6,.3),[s*(W+1.6),3,0]),TF(box(.9,.12,.9),[s*(W+1.6),.06,0]))}
+ for(const y of[5.3,6])tr.push(TF(box(2*W+3.5,.14,.14),[0,y,-.3]),TF(box(2*W+3.5,.14,.14),[0,y,.3]));for(let k=-5;k<=5;k++)tr.push(TF(box(.08,.75,.08),[k*1.05,5.65,.3],[0,0,k%2?.9:-.9]));add(merge(tr),st,true,true,START);
+ const bn=new T3.MeshStandardMaterial({map:sign('CAMPEONATO DE KART 2027',9.6,1,'#d1121b','#fff')}),b=add(box(9.6,1,.08),[st,st,st,st,bn,bn],true,true,START);b.position.set(0,5.65,0);
+ add(TF(box(3.4,.55,.2),[0,4.75,0]),std('#111'),true,true,START);for(let k=-2;k<=2;k++)for(const z of[-.12,.12])LUZ.push(add(TF(new T3.SphereGeometry(.17,12,8),[k*.6,4.75,z]),new T3.MeshStandardMaterial({color:'#3a0a0a',emissive:'#ff1d1d',emissiveIntensity:.1}),0,false,START));}
+GRP=S;
+// ================= karts =================
+const PAL=[['#d1121b','#ffd61f'],['#1f6fd6','#ffffff'],['#ff7a1a','#1b1312'],['#0b8f8a','#ffd61f'],['#3b3f46','#ff7a1a'],['#8a4a22','#ffffff'],['#f0b400','#1f3f8f'],['#7d1030','#f3d9c4'],['#2f8f3a','#ffffff'],['#e9e4dc','#d1121b'],['#4aa3df','#ffd61f'],['#5b3a8c','#8be0c0'],['#e05aa0','#1b1312'],['#9fd13a','#1b1312'],['#12305e','#ff9a2e'],['#8d8f94','#d1121b']]; // as 12 primeiras saem do nome; as outras só desempatam com mais de 12 karts
+let COLS={};const cor=n=>{if(COLS[n])return COLS[n];let h=5381;for(const c of n)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;h=(h^h>>>13)>>>0;return PAL[h%12]};
+const blk=std('#17171a',{roughness:.65}),met=std('#a4a7ad',{metalness:.85,roughness:.3,envMapIntensity:1});
+const light=c=>{const k=new T3.Color(c);return .299*k.r+.587*k.g+.114*k.b>.45};
+const label=(t,bg,fg,s=1,num)=>{const f=`800 44px ${FONT}`,c=cvs(8,60,()=>{}),x=c.getContext('2d');x.font=f;const nw=num?x.measureText(num).width+22:0,w=x.measureText(t).width+30+nw;c.width=w;x.font=f;x.fillStyle=bg;x.beginPath();x.roundRect(0,0,w,60,12);x.fill();if(num){x.fillStyle='#fff';x.beginPath();x.roundRect(4,4,nw,52,9);x.fill();x.fillStyle='#1b1312';x.textAlign='center';x.fillText(num,4+nw/2,45)}x.fillStyle=fg;x.textAlign='center';x.fillText(t,nw+(w-nw)/2,45);
+ const q=new T3.Sprite(new T3.SpriteMaterial({map:tex(c),depthTest:false,sizeAttenuation:false,toneMapped:false,fog:false}));q.scale.set(w/60*.038*s,.038*s,1);q.userData.s=[w/60*.038*s,.038*s];q.renderOrder=5;return q};
+// capacete por elo: casco, faixa central, filetes, metade de baixo, viseira [cor,metal,rugosidade]
+const OU=['#f6ca61',1,.2],BR=['#f3f3f1',0,.2],ELOH=[['Ferro',['#53555a',.55,.58],0,0,0,['#19191c',0,.1]],['Bronze',['#ba885a',1,.34],0,0,0,['#221c19',0,.06]],['Prata',['#e6e8ea',1,.22],0,0,0,['#191c22',0,.05]],['Ouro',['#f6ca61',1,.2],['#262629',0,.2],0,0,['#2b2519',.15,.05]],['Platina',['#cdeeec',.85,.18],['#349498',.5,.2],BR,0,['#193438',.3,.05]],['Esmeralda',['#1fa06f',.7,.18],BR,BR,0,['#193429',.35,.05]],['Diamante',['#225dd3',.7,.16],BR,BR,0,['#1c3461',.45,.04]],['Mestre',['#7222a8',.75,.15],BR,OU,0,['#a8884c',.9,.04]],['Grão-Mestre',['#d92634',.7,.14],OU,OU,0,['#d2ac5a',1,.035]],['Desafiante',['#22346f',.75,.13],OU,OU,OU,['#9a6a1e',1,.03]]];
+let KART=null; // quem cria o kart é o m_kart.js (PK.kartFn)
+// põe o kart no estado q calculado por DIN.estado: o corpo aponta para o rumo mais a deriva da traseira, as rodas da frente para q.steer
+const place=(k,q)=>{const u=k.userData;k.position.set(q.x,.03,q.z);k.rotation.set(0,q.a-q.slip,cl(q.k*q.v*.05,-.05,.05));if(u.fw)u.fw[0].rotation.y=u.fw[1].rotation.y=-q.steer;if(u.h&&!u.anim)u.h.rotation.set(0,-cl(q.k*2.1,-.25,.25),cl(-q.ay*.16,-.28,.28));u.q=q};
+
+// ================= dados: folhas de teste de 05/09/2026 e baterias que o app manda (PK.api) =================
+// bateria pronta = [título, [piloto…], melhor volta, {id, data, teste, fora:[quem não completou volta]}]
+// piloto = {name, n kart, laps voltas corridas, of voltas oficiais (sem as tiradas por punição), tot, best (s), bl nº da melhor volta, nc, pos, oth ritmo das outras voltas,
+// best/tot/bl são o que se mostra (Infinity = o app não mandou: sai como "—"); bs/ts/bls são os da cena (iguais ou estimados), fin hora da chegada na cena, sc}
+const ms=s=>s.split(':').reduce((a,x)=>a*60+ +x,0),D=(name,n,laps,tot,best,bl,pen=0)=>({name,n,laps:laps+pen,of:laps,pen,tot:ms(tot),best:ms(best),bl});
+const GAP=.25; // menor diferença entre duas chegadas na cena (s): o bastante para um kart não entrar no outro
+const monta=(titulo,L,meta)=>{let pv=0;L.forEach((d,i)=>{d.ts??=d.tot;d.bs??=d.best;d.bls??=d.bl;d.oth=d.laps>1?(d.ts-d.bs)/(d.laps-1):d.bs;d.lane=((i*7)%5-2)*.45;d.pos=i+1;if(d.nc)d.fin=d.ts;else{d.fin=Math.max(d.ts,pv?pv+GAP:0);pv=d.fin}d.sc=d.fin/d.ts});const mb=Math.min(...L.map(d=>d.best));return[titulo,L,isFinite(mb)?mb:NaN,meta]};
+const TESTE=[monta('Bateria 1',[D('Raphael',4,17,'15:23.508','52.949',3),D('Vinicios',10,16,'14:51.894','54.434',12),D('Matheus',7,16,'15:06.557','55.417',15),D('Bernardo',9,16,'15:04.797','55.312',3),D('Jeferson',13,16,'15:08.049','55.601',6),D('Chrythyan',12,16,'15:13.942','55.922',4),D('Ricardo',15,16,'15:44.145','56.218',14),D('Junior',16,16,'15:31.787','57.125',10),D('Vovo',11,15,'15:11.938','57.157',12),D('Lucas',14,15,'15:15.714','59.765',12),D('Victor',5,14,'15:06.809','59.810',9),{...D('Eduardo',6,12,'13:12.187','1:00.342',9),nc:1}],{id:'teste-1',data:'05/09/2026',teste:true,fora:[]}),
+ monta('Bateria 2',[D('Matheus',17,21,'19:41.883','54.320',12),D('Junior',9,20,'19:29.343','56.913',3),D('Jeferson',10,20,'19:35.769','56.622',3),D('Ricardo',7,19,'19:22.141','56.166',16,1),D('Henrique',5,17,'19:18.060','56.921',11)],{id:'teste-2',data:'05/09/2026',teste:true,fora:[]})];
+// elos: os de exemplo saem da ordem de chegada das folhas de teste; ELOS = os que o app mandou
+const EXT=(()=>{const E=[9,8,7,6,5,5,4,4,3,2,1,0],o={};TESTE[1][1].forEach((d,j)=>o[d.name]=E[j+1]);TESTE[0][1].forEach((d,i)=>o[d.name]=E[i]);return o})();let ELOS=null;
+const tem=(o,n)=>Object.prototype.hasOwnProperty.call(o,n),eloDe=n=>ELOS?(tem(ELOS,n)?ELOS[n]:0):!HEAT[0][3].teste?0:tem(EXT,n)?EXT[n]:3;
+// arrays e objetos fixos, trocados por dentro: quem guardou a referência continua certo
+const HEAT=[],FIM=[],BEST={},NUM={},NAMES=[];
+const poeBaterias=L=>{HEAT.length=0;HEAT.push(...L);FIM.length=0;FIM.push(...L.map(h=>Math.max(...h[1].map(d=>d.fin))+2));for(const n in BEST)delete BEST[n];for(const n in NUM)delete NUM[n];
+ HEAT.forEach(h=>h[1].forEach(d=>{if(!tem(NUM,d.name))NUM[d.name]=d.n;if(isFinite(d.best)&&(!tem(BEST,d.name)||d.best<BEST[d.name])){BEST[d.name]=d.best;NUM[d.name]=d.n}}));NAMES.length=0;NAMES.push(...Object.keys(BEST).sort((a,b)=>BEST[a]-BEST[b]))};poeBaterias(TESTE);
+const rotulo=(h=heat)=>{const m=HEAT[h]&&HEAT[h][3];return m?(m.teste?'TESTE DE ':'')+(m.data||''):''};
+const dist=(d,t)=>DIN.dist(d,t),lapNow=(d,t)=>DIN.lapNow(d,t);
+const f3=s=>{if(!isFinite(s))return'—';const a=Math.floor(s/60),b=(s%60).toFixed(3);return(a?a+':'+b.padStart(6,'0'):b).replace('.',',')},mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+
+// ================= estado, câmeras e painéis =================
+let mode='pista',cam='livre',t=0,play=true,rate=1,heat=0,A='Matheus',B='Junior',foc=null,ks=[],idle=true,tvc=0,clock=0,KF=null;
+const C=new T3.PerspectiveCamera(46,1,.1,4200),orb={a:-.55,e:.62,d:250,c:V(-3,0,-8)},eye=V(0,60,120),look=V(0,0,0);
+const MODES=[['pista','Pista'],['replay','Replay'],['fantasma','Fantasma']],CAMS=[['livre','Livre'],['cima','De cima'],['tv','TV'],['atras','Atrás'],['cabine','Cabine']];
+const marks=CV.map((c,n)=>{const l=label(String(n+1),'#ffd61f','#1b1312',.78),p=side(c.mid,c.s*-(W+4.5));l.position.set(p[0],2.4,p[1]);S.add(l);return l});
+// nós da página que o núcleo usa. Todo o HUD é do m_hud.js, que lê PK.cmd e PK.tabela()
+const E={st:$('st'),tx:$('tx')};
+const acabou=()=>mode==='replay'&&t>=FIM[heat]-.01;
+// estado do laço: números e referências guardados entre quadros (nada disto é recriado por quadro)
+const F={t0:-9,tf:0,end:0,ec:0,ls:0,lz:-1,w:0,h:0,med:true,cam:'',foc:null,tv:-1,dom:0,domT:0,ja:true,tid:0,um:'',uc:'',uf:null,ur:0,up:null,uh:-1,ua:false,todos:false,mk:null,te:0,segura:1,novo:true,salto:false,saltos:0,fora:false,dona:false,forca:false,p1:'Matheus',tk:null}; // segura: 1 carregando (só posiciona), 2 roda os ganchos sem desenhar, 0 normal
+let ord=[]; // ordem na pista
+// ---------- tempo da corrida, ritmo e saltos ----------
+// t = tempo da corrida; clock = tempo de tela (só anda com quadro desenhado). RIT = ritmo escolhido ('auto' ou número); rate = ritmo efetivo, que persegue o escolhido em ~0,5 s.
+// HOOK.tempo(dt,TP): o diretor pode assumir o relógio (só no Replay, dt>0): lê TP, escreve TP.t (instante absoluto) e TP.ritmo e devolve true. TP.salto=true = o tempo pulou de propósito (entrou ou saiu de um replay).
+// F.salto (PK.salto) é a REGRA ÚNICA de salto: verdadeiro no quadro em que a cena não continua a anterior; F.saltos conta (para quem não lê todo quadro).
+let RIT='auto';const TP={t:0,dt:0,tela:0,ritmo:1,play:true,fora:false,salto:false,fim:0};
+const autoR=()=>mode!=='replay'?1:HOOK.ritmo?+HOOK.ritmo(t)||1:t>5?4:1; // sem o diretor: largada em 1×, depois 4×
+const ritmo=v=>{if(v===undefined)return RIT;v=v==='auto'?v:cl(+v||1,.1,20);if(v===RIT)return RIT;RIT=v;if(!play)rate=v==='auto'?autoR():v;ui();return RIT};
+const acerta=dt=>{const a=RIT==='auto'?autoR():RIT;if(rate===a)return;const l=Math.log(a/rate);rate=l<.01&&l>-.01?a:rate*Math.exp(l*(1-Math.exp(-9*dt)))};
+const vaiT=x=>{t=mode==='replay'?cl(+x||0,-5,FIM[heat]):Math.max(0,+x||0);frame(0)};
+// ---------- sequência, diretor, corte ----------
+// PK.dir nasce vazio e seguro; o m_diretor.js põe `pronto=true` e troca liga/segue/manual. Enquanto não há diretor, o núcleo cuida de PK.seq sozinho.
+let SEQ='corrida',OPC={};
+const DIR={pronto:false,ligado:false,modo:'manual',alvo:null,cam:null,motivo:'',tomada:null,lento:false,liga(){return false},segue(n){pick(n)},manual(c){filma(c);return true}};
+const setSeq=s=>{if(s===SEQ)return;const a=SEQ;SEQ=s;for(const f of HOOK.seq)try{f(s,a)}catch(e){console.error(e)}};
+const TOM={origem:'',cam:'',alvo:null,t:0,tela:0,motivo:'',tomada:null}; // o mesmo objeto sempre: copie o que for guardar
+const avisaCorte=o=>{F.pulaEQ=1;TOM.origem=o;TOM.cam=o==='diretor'?DIR.cam||cam:cam;TOM.alvo=foc;TOM.t=t;TOM.tela=clock;TOM.motivo=DIR.motivo||'';TOM.tomada=DIR.tomada;const L=HOOK.corte;for(let i=0;i<L.length;i++)try{L[i](TOM)}catch(e){falhou(L,i,e)}};
+// troca câmera e/ou piloto sem mexer em mais nada (é o que o diretor usa); corte=true força o corte mesmo se nada mudou
+const filma=(c,n,corte)=>{if(c&&CAMS.some(q=>q[0]===c))cam=c;if(n&&ks.some(k=>k.n===n))foc=n;if(corte)F.forca=true;idle=false;uiSe()};
+function setup(){for(const k of ks)S.remove(k.g);ks=[];t=mode==='replay'?-5:0;COLS={};
+ {const P1=ELOS||!HEAT[0][3].teste?NAMES[0]||HEAT[0][1][0].name:'Matheus';if(mode==='pista')COLS={[P1]:PAL[0]};F.p1=P1;const us=new Set(),ns=mode==='replay'?HEAT[heat][1].map(d=>d.name):mode==='fantasma'?[A,B]:[],o={};for(const n of ns){let c=cor(n);if(us.has(c))c=PAL.find(q=>!us.has(q))||c;us.add(c);o[n]=c}if(mode!=='pista')COLS=o}
+ if(!KART)return; // o módulo do kart ainda não chegou: ele chama PK.resetar() quando fica pronto
+ const mk=(n,num,d,gh)=>{const k={n,d,lat:d?d.lane:0,of:1,s:0,fim:false,lt:55,bt:null,g:KART(n,num,gh,eloDe(n),d)};k.q=k.g.userData.q=DIN.novoQ();ks.push(k)};
+ if(mode==='pista')mk(F.p1,F.p1==='Matheus'&&HEAT[0][3].teste?17:NUM[F.p1]);if(mode==='replay')HEAT[heat][1].forEach(d=>mk(d.name,d.n,d));if(mode==='fantasma'){mk(A,NUM[A]);mk(B,NUM[B],null,true)}
+ if(mode==='replay'){const BT=DIN.bateria(heat);ks.forEach((k,i)=>k.bt=BT.K[i]);F.te=BT.TE-1}else ks.forEach((k,i)=>{k.lt=mode==='pista'?55:BEST[k.n];k.bt=DIN.volta(k.n,k.lt,mode==='fantasma'?(i?.8:-.8):0,mode==='pista')});
+ F.ls=0;F.end=0;F.tf=0;F.t0=-9;F.novo=true;foc=ks[0].n;ord=ks.slice();HOOK.setup.forEach(f=>f());ui();frame(0)}
+function ui(){F.um=mode;F.uc=cam;F.uf=foc;F.ur=RIT;F.up=play;F.uh=heat;F.ua=acabou();F.ja=true;
+ const ex=!ELOS&&HEAT[heat][3].teste,dt=HEAT[heat][3].data;
+ if(E.tx)E.tx.textContent=mode==='pista'?`${CV.length} curvas numeradas, no sentido em que vocês correm, em pista de 1.000 m. Traçado do mapa aberto; velocidade e cenário são aproximados.`:mode==='replay'?`Voltas, tempo total e melhor volta são da folha${dt?' de '+dt:' da corrida'}. A folha não traz volta a volta: largada, distâncias e ultrapassagens são estimadas, com o ritmo ajustado para todos receberem a bandeira depois do líder. A ordem final é a da folha. ${ex?'Os karts e macacões usam elos de exemplo, pela ordem de chegada; no campeonato virão do elo de cada piloto.':ELOS?'Kart, macacão, capacete e luvas têm as cores do elo de cada piloto.':''}`:`As melhores voltas das folhas${HEAT[0][3].teste?' de '+HEAT[0][3].data:''}, largando juntas. Sem tempo por trecho, a diferença cresce por igual ao longo da volta.`;HOOK.ui.forEach(f=>f())}
+// avisa a interface (HOOK.ui) só se algo que eles mostram mudou (arrastar o tempo não refaz botões)
+const uiSe=()=>{if(F.um!==mode||F.uc!==cam||F.uf!==foc||F.ur!==RIT||F.up!==play||F.uh!==heat||F.ua!==acabou())ui()};
+const focado=()=>{for(let i=0;i<ks.length;i++)if(ks[i].n===foc)return ks[i];return ks[0]};
+// ---------- textos e mini mapa: no máximo 10 vezes por segundo (a torre, 5), todos no mesmo quadro, e só o que mudou ----------
+function painel(){const D=HOOK.dom;for(let i=0;i<D.length;i++)D[i]()}
+const tarde=()=>{F.tid=0;if(ks.length){F.domT=performance.now();painel()}};
+// com dt>0 o relógio é o da cena desenhada; parado (dt=0: arrastar o tempo) escreve na hora se a última escrita tem mais de 0,1 s, senão deixa uma só agendada
+function paineis(dt){if(F.ja){F.ja=false;F.dom=0;F.domT=performance.now();painel();return}
+ if(dt>0){F.dom+=dt;if(F.dom>=.1){F.dom=F.dom<.2?F.dom-.1:0;painel()}return}
+ if(F.tid)return;const a=performance.now();if(a-F.domT>100){F.domT=a;painel()}else F.tid=setTimeout(tarde,110)}
+// ---------- câmeras ----------
+// seguimento exponencial exato para alvo em movimento uniforme dentro do quadro: o atraso não depende da taxa de quadros (lerp por quadro tremia quando um quadro atrasava)
+const segue=(e,a,b,s,kd)=>{const v=(b-a)/kd;return b-v+(e-a+v)*(1-s)};
+const fv=V(0,0,0),al=V(0,0,0),olho=V(0,0,0),al0=V(0,0,0),olho0=V(0,0,0),CIMA=V(0,1,0),NORTE=V(0,0,-1);
+const seguir=(v,a,b,k,dt)=>{const kd=k*dt;if(kd<1e-5)return;const s=1-Math.exp(-kd);v.x=segue(v.x,a.x,b.x,s,kd);v.y=segue(v.y,a.y,b.y,s,kd);v.z=segue(v.z,a.z,b.z,s,kd)};
+// HOOK.camera(dt,saida): escreve saida.eye, .look, .fov, .near (e .corte=true no quadro em que o plano muda; .norte=true para olhar reto de cima) e devolve true quando assume.
+// Devolveu false: vale a câmera normal (cam/foc), que entra sem deslizar.
+const SAI={eye,look,fov:46,near:.12,corte:false,norte:false,k:null,q:null};
+const poe=(fov,nr,dt,norte)=>{const f=Math.tan(fov*Math.PI/360)/.4245;if(F.ls!==f){F.ls=f;for(let i=0;i<ks.length;i++){const l=ks[i].g.userData.l,s=l.userData.s;l.scale.set(s[0]*f,s[1]*f,1)}}
+ enquadra(dt);if(C.fov!==fov||C.near!==nr){C.fov=fov;C.near=nr;C.updateProjectionMatrix()}C.position.copy(eye);C.up.copy(norte?NORTE:CIMA);C.lookAt(look)};
+// área segura: PK.enquadre={x,y} em fração da tela (x>0 direita, y>0 baixo, até ±0,35): o assunto da câmera vai para esse ponto. Desloca a lente, não o olhar; chega lá em ~0,4 s
+const ENQ={x:0,y:0},EQ=new Float64Array(2),enquadra=dt=>{const s=dt&&!F.pulaEQ?1-Math.exp(-7*dt):1,L=!F.dona&&(cam==='livre'||cam==='cima')?0:.35,x=cl(+ENQ.x||0,-L,L),y=cl(+ENQ.y||0,-L,L);F.pulaEQ=0;if(EQ[0]===x&&EQ[1]===y)return;
+ EQ[0]+=(x-EQ[0])*s;EQ[1]+=(y-EQ[1])*s;if(Math.abs(x-EQ[0])+Math.abs(y-EQ[1])<4e-4){EQ[0]=x;EQ[1]=y}const A=F.w&&F.h?F.w/F.h:C.aspect;if(EQ[0]||EQ[1])C.setViewOffset(A,1,-EQ[0]*A,-EQ[1],A,1);else C.clearViewOffset()} // atenção: setViewOffset troca C.aspect por largura/altura do que recebe; tem de ser a proporção da tela;
+function camera(dt,k,q){
+ if(HOOK.camera&&dt>=0){SAI.fov=C.fov;SAI.near=C.near;SAI.corte=SAI.norte=false;SAI.k=k;SAI.q=q;let d=false;try{d=HOOK.camera(dt,SAI)===true}catch(e){falhou(HOOK,'camera',e)}
+  if(d){const novo=SAI.corte||!F.dona;F.dona=true;F.cam='';poe(SAI.fov,SAI.near,novo?0:dt,SAI.norte);if(novo)avisaCorte('diretor');return}}
+ const era=F.dona;F.dona=false;const muda=era?'diretor':F.forca?'pedido':F.cam!==cam?'camera':F.foc!==foc?'piloto':F.salto&&dt>0?'tempo':'';F.forca=false;
+ const asp=C.aspect,fit=Math.max(1,1.2/asp),corte=!dt||muda!=='',tv0=F.tv,vr=Math.max(1,rate)*(play?1:0)||1;let fov=46,nr=.12;
+ if(cam==='livre'){if(idle){if(F.end){if(!F.ec)F.ec=clock;orb.a=.45+.3*Math.sin((clock-F.ec)*.1)}else{F.ec=0;orb.a+=dt*.05}}const d=orb.d*fit,ce=Math.cos(orb.e);eye.set(orb.c.x+Math.sin(orb.a)*ce*d,Math.max(1.5,Math.sin(orb.e)*d),orb.c.z+Math.cos(orb.a)*ce*d);look.copy(orb.c);nr=cl(orb.d*.04,.3,8)}
+ else if(cam==='cima'){eye.set(-3,290*fit,-7.9);look.set(-3,0,-8);nr=20}
+ else if(cam==='tv'){const i=Math.floor((((k.s%1)+1)%1)*N);let b=tvc,db=distC(TVC[b].i,i);for(let j=0;j<TVC.length;j++){const d=distC(TVC[j].i,i);if(d<db-5){b=j;db=d}}tvc=b;eye.copy(TVC[b].e);al.set(q.x,.5,q.z);const d=eye.distanceTo(al);
+  if(corte||F.tv!==b||al.distanceToSquared(al0)>900)look.copy(al);else seguir(look,al0,al,11.2*vr,dt);F.tv=b;fov=cl(2*Math.atan(6.5/d)*57.3,7,40);nr=1}
+ else{const tr=cam==='atras';fv.set(Math.sin(q.a),0,Math.cos(q.a));olho.set(q.x,tr?2.3:1.1,q.z).addScaledVector(fv,tr?-5.6:-.05);DIN.alvo(q.X+(tr?8:11),q.o); // olha para um ponto à frente, na linha de corrida
+  al.set(DIN.aX,tr?.7:.15,DIN.aZ);if(k.fim)al.set(q.x+fv.x*(tr?8:11),tr?.7:.15,q.z+fv.z*(tr?8:11));fov=tr?56:76;
+  const salto=corte||olho.distanceToSquared(olho0)>900;if(!tr||salto)eye.copy(olho);else seguir(eye,olho0,olho,7*vr,dt);if(salto)look.copy(al);else seguir(look,al0,al,(tr?7:9.8)*vr,dt);olho0.copy(olho)}
+ al0.copy(al);F.cam=cam;F.foc=foc;
+ poe(fov,nr,corte?0:dt,cam==='cima');
+ if(muda)avisaCorte(muda);else if(cam==='tv'&&tv0!==F.tv&&dt>0)avisaCorte('tv')}
+const distC=(a,b)=>{const d=Math.abs(a-b);return d<N-d?d:N-d};
+for(const c of TVC)c.e=V(c.p[0],c.p[1],c.p[2]);
+// quem está à frente: ordem quase não muda de um quadro para o outro, a inserção custa n comparações
+const depois=(a,b)=>F.todos?a.d.pos>b.d.pos:Math.abs(b.s-a.s)>1e-6?b.s>a.s:t<=.5&&a.d.pl&&b.d.pl?a.d.pl.vaga>b.d.pl.vaga:a.d.pos>b.d.pos; // no grid vale a vaga, não o resultado
+function ordena(){for(let i=1;i<ord.length;i++){const k=ord[i];let j=i-1;for(;j>=0&&depois(ord[j],k);j--)ord[j+1]=ord[j];ord[j+1]=k}}
+// tamanho do palco: lido só quando o navegador avisa que mudou (ler clientWidth todo quadro obrigava a refazer o layout da página)
+if(window.ResizeObserver)new ResizeObserver(()=>{F.med=true}).observe(E.st);addEventListener('resize',()=>{F.med=true});
+function mede(){F.med=false;const w=E.st.clientWidth,h=E.st.clientHeight;if(!w||!h||w===F.w&&h===F.h)return;F.w=w;F.h=h;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix();HOOK.resize.forEach(f=>f(w,h))}
+// ---------- um quadro ----------
+const GLX=R.getContext();
+// um módulo com defeito não derruba a página: avisa no console e, na quinta falha, sai do laço
+const FALHAS=new Map(),falhou=(H,i,e)=>{const f=H[i],n=(FALHAS.get(f)||0)+1;FALHAS.set(f,n);console.error('erro num módulo por quadro',e);if(n>=5)H[i]=Array.isArray(H)?()=>{}:null};
+function frame(dt){if(!ks.length)return;
+ const t0=F.t0;clock+=dt;const n=ks.length,fora=Math.abs(t-t0)>1e-9;let salto=fora||F.novo||dt>0&&F.fora;F.fora=!(dt>0)&&(F.fora||salto); // quem mexeu no tempo desenhou com dt=0: o aviso fica guardado até o próximo quadro que anda, para diretor, efeitos e som verem todos o mesmo salto
+ // avanço do tempo: o diretor, se assumir; senão o ritmo escolhido
+ {let d=false;if(dt>0&&mode==='replay'&&HOOK.tempo){TP.t=t;TP.dt=dt;TP.tela=clock;TP.ritmo=rate;TP.play=play;TP.fora=salto;TP.salto=false;TP.fim=FIM[heat];try{d=HOOK.tempo(dt,TP)===true}catch(e){falhou(HOOK,'tempo',e)}
+   if(d){const a=t;t=cl(TP.t,-5,FIM[heat]);rate=cl(TP.ritmo,.05,20);salto=salto||TP.salto||t<a-1e-6}}
+  if(!d&&play&&dt>0){acerta(dt);t+=dt*rate}}
+ // k.s = posição vista na pista (voltas); difere de dist() só pela largada parada, pelo perfil de cada ritmo e pela disputa, e coincide com a folha em cada chegada
+ if(mode==='replay'){const end=FIM[heat];if(t<end)F.tf=0;else{t=end;if(salto&&t-t0>1)F.tf=1e6;else F.tf+=dt*Math.max(rate,1);if(play){play=false;ui()}} // depois da última chegada os karts seguem até os boxes; arrastar para o fim cai direto nas vagas
+  const te=Math.min(t+(t>=end?F.tf:0),F.te);let todos=true;
+  for(let i=0;i<n;i++){const k=ks[i],q=k.q;k.fim=t>=k.d.fin;if(!k.fim)todos=false;k.lt=lapNow(k.d,t)*k.d.sc;DIN.estado(k.bt,te,k.lt,q);k.s=k.fim?k.d.laps:cl(q.X/LEN,0,k.d.laps);k.lat=q.o;place(k.g,q)}
+  if(F.todos!==todos){F.todos=todos;F.ja=true}ordena();
+  if(todos&&!F.end){F.end=1;if(!F.dona&&!DIR.ligado){cam='livre';idle=true;orb.c.set(B0.x+BD.x*.45,0,B0.z+BD.z*.45+5);orb.d=78;orb.e=.3;orb.a=.45}ui()}if(!todos){F.end=0;if(!F.dona&&!DIR.ligado&&focado().fim)for(let i=0;i<n;i++)if(!ord[i].fim){foc=ord[i].n;F.uf=foc;F.ja=true;break}}
+ }else{F.todos=false;let mx=0;for(let i=0;i<n;i++)mx=Math.max(mx,ks[i].lt);if(t>mx+(mode==='fantasma'?1.5:0)){salto=salto||mode==='fantasma';t=mode==='fantasma'?0:t-mx}
+  for(let i=0;i<n;i++){const k=ks[i],q=k.q;DIN.estado(k.bt,t,k.lt,q);k.s=Math.max(0,q.X/LEN);k.lat=q.o;k.fim=false;place(k.g,q)}}
+ F.t0=t;F.novo=false;F.salto=salto;if(salto)F.saltos++;if(!DIR.pronto||!DIR.ligado)setSeq(mode!=='replay'?'corrida':t<3?'largada':F.todos?'resultado':'corrida'); // sem diretor no ar (câmera manual) o programa continua: largada, corrida, resultado
+ const k=focado(),close=cam==='atras'||cam==='cabine'||cam==='tv',mk=mode==='pista'&&!close;
+ if(F.mk!==mk){F.mk=mk;for(let i=0;i<marks.length;i++)marks[i].visible=mk}
+ for(let i=0;i<n;i++){const z=ks[i],u=z.g.userData;u.l.visible=!z.fim&&!(z===k&&(cam==='cabine'||cam==='atras'));if(u.h)u.h.visible=!(z===k&&cam==='cabine')}
+ // luzes de largada
+ {const on=mode==='replay'&&t<0?cl(Math.floor(t+5)+1,0,5):0;if(F.lz!==on){F.lz=on;for(let i=0;i<LUZ.length;i++)LUZ[i].material.emissiveIntensity=(i>>1)<on?4:.1}}
+ if(F.med)mede();camera(dt,k,k.q);if(F.segura===1){S.updateMatrixWorld();return}paineis(dt);
+ for(let i=0;i<n;i++){const an=ks[i].g.userData.anim;if(an)an(ks[i],dt)}
+ const H=HOOK.frame;for(let i=0;i<H.length;i++)try{H[i](dt)}catch(e){falhou(H,i,e)}
+ if(!F.segura&&!GLX.isContextLost()){if(HOOK.render)HOOK.render(S,C,dt);else R.render(S,C)}}
+// ---------- laço ----------
+// medidor interno (PK.perf): intervalo entre quadros num histograma de 0,5 ms, sem alocar, fechado 1x por segundo
+const PERF={fps:0,ms:0,p95:0,nivel:2,escala:1,seq:0,tela:0,pula:0},HB=new Uint16Array(256),MD=new Float64Array(3); // MD: soma dos intervalos, soma do JS, quadros
+const zeraPerf=()=>{HB.fill(0);MD[0]=MD[1]=MD[2]=0};
+function anota(d,js){if(d<=0||d>1000){zeraPerf();return}MD[0]+=d;MD[1]+=js;MD[2]++;HB[Math.min(255,d*2|0)]++;if(MD[0]<1000)return;
+ const n=MD[2],lim=Math.ceil(n*.95);let s=0,i=0;for(;i<256;i++){s+=HB[i];if(s>=lim)break}PERF.fps=Math.round(n*1e4/MD[0])/10;PERF.ms=Math.round(MD[1]/n*100)/100;PERF.p95=(i+1)/2;PERF.nivel=window.PK.qual.n;PERF.seq++;zeraPerf()}
+// L: 0 último quadro desenhado, 1 último aviso do navegador, 2 intervalo típico da tela, 3 intervalo típico entre desenhos, 4 sobra de tempo a devolver, 5 avisos desde o último desenho
+const L=new Float64Array(6);
+// relógio de quadros: dentro do app usa o da página-mãe (mesma origem, já tocada). O Safari prende em 30 Hz o iframe que ainda não foi tocado, e o toque no app não libera os de dentro.
+// Se a mãe não deixar ou parar de avisar (vigia abaixo), volta ao relógio próprio.
+let RAF=f=>window.requestAnimationFrame(f),CAF=i=>window.cancelAnimationFrame(i),DT0=0,RELOGIO='proprio',avisos=0;
+const relogioProprio=()=>{if(RELOGIO==='proprio')return;try{if(rodando)CAF(rodando)}catch(e){}RELOGIO='proprio';DT0=0;RAF=f=>window.requestAnimationFrame(f);CAF=i=>window.cancelAnimationFrame(i);if(rodando){L.fill(0);L[0]=L[1]=performance.now();zeraPerf();rodando=RAF(loop)}};
+if(window.parent!==window)try{const P=window.parent;P.document;if(typeof P.requestAnimationFrame==='function'){DT0=P.performance.timeOrigin-performance.timeOrigin;RELOGIO='app';
+ RAF=f=>{try{return P.requestAnimationFrame(f)}catch(e){setTimeout(relogioProprio,0);return 1}};CAF=i=>{try{P.cancelAnimationFrame(i)}catch(e){}};
+ addEventListener('pagehide',()=>{if(rodando)CAF(rodando);rodando=0;RELOGIO='fechado';RAF=()=>0});
+ let av0=-1;setInterval(()=>{if(RELOGIO!=='app')return;if(rodando&&!document.hidden&&avisos===av0)relogioProprio();av0=rodando?avisos:-1},1500)}}catch(e){}
+// sonda da tela: alguns avisos SEM desenhar nada (~0,1 s; a primeira, sob a tela de carga) dizem o período do monitor sem o peso da cena. PERF.tela em ms, arredondado para a taxa conhecida mais próxima.
+const TAXAS=[30,48,50,60,72,75,90,100,120,144,165,170,175,180,200,240,280,300,360],SONDA=[];let faltam=12;
+const sonda=n=>{SONDA.length=0;faltam=n||12},fechaSonda=()=>{SONDA.sort((x,y)=>x-y);const v=SONDA[SONDA.length>>2];let m=v,d=.045;for(const h of TAXAS){const e=Math.abs(v*h/1000-1);if(e<d){d=e;m=1000/h}}PERF.tela=m;faltam=0;L[2]=m};
+let rodando=0,visivel=true,ligado=false,pausado=false,ativo=null;const TOQUE=(navigator.maxTouchPoints||0)>0&&matchMedia('(pointer:coarse)').matches;
+// celular pausado, sem toque há 3 s e sem câmera andando: metade dos desenhos (só bandeiras e fumaça se mexem); a medida do governador fica de fora
+let ultToque=0;for(const e of['pointerdown','pointermove','keydown'])addEventListener(e,()=>{ultToque=avisoT},{capture:true,passive:true});let avisoT=0;
+const repousa=n=>{avisoT=n;return TOQUE&&!play&&n-ultToque>3000&&!F.dona&&!(cam==='livre'&&idle)&&!(mode==='replay'&&t>=FIM[heat]-.01&&F.tf<45)};
+function loop(n){rodando=RAF(loop);n+=DT0;avisos++;
+ const a=n-L[1];L[1]=n;if(faltam){if(a>1.5&&a<60&&L[5]++>0){SONDA.push(a);if(--faltam===0)fechaSonda()}L[0]=n;if(!faltam)L[3]=L[4]=L[5]=0;return}
+ if(a>0&&a<50)L[2]=L[2]?L[2]+(Math.min(a,L[2]*1.5)-L[2])*.05:a;
+ // quantos avisos por desenho: quem decide é o m_render.js (PERF.pula), pela tela real: celular e Economia ficam em ~60; 240 Hz desenha a 120
+ const quieto=repousa(n),pula=(PERF.pula||(TOQUE&&L[2]>0&&L[2]<9.5?Math.max(1,Math.floor(17.2/L[2])):1))*(quieto?2:1);if(++L[5]<pula)return;L[5]=0;
+ const d=n-L[0];L[0]=n;if(d<=0)return;let dt=Math.min(50,d);
+ // filtro do passo: tremidas pequenas do relógio viram o passo típico; a diferença volta aos poucos, então o tempo da cena não se perde
+ if(!L[3]||d>120)L[3]=dt,L[4]=0;else{L[3]+=(Math.min(dt,L[3]*1.5)-L[3])*.08;if(Math.abs(dt-L[3])<L[3]*.4){L[4]+=dt-L[3];const c=L[4]*.1;L[4]-=c;dt=L[3]+c}}
+ const c=performance.now();frame(dt/1000);if(quieto)zeraPerf();else anota(d,performance.now()-c)}
+const liga=()=>{const q=ligado&&visivel&&!pausado&&!document.hidden;if(q!==ativo){ativo=q;HOOK.ativo.forEach(f=>f(q))}if(q&&!rodando){L.fill(0);L[0]=L[1]=performance.now();zeraPerf();rodando=RAF(loop)}else if(!q&&rodando){CAF(rodando);rodando=0}};
+document.addEventListener('visibilitychange',liga);if(window.IntersectionObserver)new IntersectionObserver(e=>{visivel=e[e.length-1].isIntersecting;liga()}).observe(E.st);
+const pick=n=>{if(!ks.some(k=>k.n===n))return;foc=n;if(cam==='livre'||cam==='cima')cam='tv';ui();frame(0)};
+// a corrida de uma bateria é calculada na primeira vez que ela abre, em fatias; enquanto isso aparece uma barrinha e a página continua respondendo
+const pe=$('prep'),pr1=()=>new Promise(q=>{let f=0;const v=()=>{if(!f){f=1;setTimeout(q,0)}};requestAnimationFrame(v);setTimeout(v,120)});let PREP=0;
+async function prepara(h){const id=++PREP;for(;;){const x=DIN.prepara(h,12);pe.firstElementChild.firstElementChild.style.transform=`scaleX(${x})`;if(x>=1)break;pe.hidden=false;await pr1();if(id!==PREP)return false}pe.hidden=true;return true}
+const troca=(v,h,depois)=>{
+ if(v!=='pista'&&HEAT[h][3].vazia){diz('Nenhuma bateria para mostrar.');ui();return Promise.resolve(false)}
+ if(v==='fantasma'&&NAMES.length<2){diz('Faltam melhores voltas para o Fantasma.');ui();return Promise.resolve(false)}
+ const vai=()=>{PREP++;pe.hidden=true;if(v!==mode){if(v==='pista'){cam='livre';orb.c.set(-3,0,-8);orb.d=250;orb.e=.62}else if(cam==='livre'||cam==='cima')cam=v==='replay'?'tv':'atras'}mode=v;heat=h;play=true;RIT=v==='replay'?'auto':1;rate=1;if(v==='pista')idle=true;setup();if(depois)depois()};
+ if(v!=='replay'||PARADO||DIN.pronta(h)){vai();return Promise.resolve(true)}return prepara(h).then(ok=>{if(ok)vai();return ok})};
+// ---------- comandos para a interface (sem depender de nó nenhum da página) ----------
+const CMD={modo:v=>troca(v,heat),bateria:i=>troca('replay',i),camera:c=>{if(DIR.pronto)DIR.manual(c);else{idle=false;cam=c;ui();frame(0)}},piloto:n=>{if(DIR.pronto)DIR.segue(n);else pick(n)},
+ fantasma:(a,b)=>{if(NAMES.includes(a))A=a;if(NAMES.includes(b)&&b!==A)B=b;if(A===B)B=NAMES.find(n=>n!==A)||B;if(mode==='fantasma')setup();return[A,B]},
+ toca:v=>{v=v===undefined?!play:!!v;if(v&&!play&&acabou())recomeca();play=v;ui();frame(0);return play},ir:vaiT,ritmo,
+ get nomes(){return NAMES.slice()},get modos(){return MODES.map(q=>q[0])},get cameras(){return CAMS.map(q=>q[0])}};
+const recomeca=()=>{t=-5;foc=ks[0].n;cam='tv';RIT='auto';rate=1;orb.c.set(-3,0,-8);orb.d=250;orb.e=.62};
+// a classificação do instante, em dados (a mesma conta da torre). Refeita a cada chamada: use no máximo no ritmo do HOOK.dom
+const tabela=()=>{const r={modo:mode,bateria:heat,id:HEAT[heat][3].id,titulo:HEAT[heat][0],data:HEAT[heat][3].data,teste:HEAT[heat][3].teste,t,fim:mode==='replay'?FIM[heat]:0,final:F.todos,volta:0,voltas:0,linhas:[],fora:[],fantasma:null};
+ if(mode==='replay'){const ld=ord[0];r.voltas=ld.d.laps;r.volta=t<0?0:Math.min(Math.floor(ld.s)+1,ld.d.laps);
+  ord.forEach((k,i)=>{const g=Math.max(0,ld.s-k.s),d=k.d;r.linhas.push({pos:i+1,nome:k.n,kart:d.n,nc:!!d.nc,estado:k.fim?(d.nc?'parou':'chegou'):t<=0?'largada':'pista',volta:Math.min(Math.floor(k.s)+1,d.laps),dif:g>=1?0:g*lapNow(ld.d,t),atras:Math.floor(g),voltas:d.of,pen:d.pen||0,melhor:d.best,melhorTxt:f3(d.best),total:d.tot,totalTxt:f3(d.tot),mv:d.best===HEAT[heat][2],cor:cor(k.n)[0],elo:eloDe(k.n),foco:k.n===foc})});
+  r.fora=HEAT[heat][3].fora.map(f=>({pos:f.p||null,nome:f.n,motivo:f.t}))}
+ if(mode==='fantasma'){const a=ks[0],b=ks[1],x=posOf(Math.min(.99999,t/Math.max(a.lt,b.lt))),dl=(BEST[b.n]-BEST[a.n])*timeOf(Math.min(x,.99999));r.fantasma={a:a.n,b:b.n,melhorA:BEST[a.n],melhorB:BEST[b.n],dif:Math.abs(dl),frente:Math.abs(dl)<.005?null:dl>0?a.n:b.n}}return r};
+// onde o kart i (índice em PK.ks) está na tela, em px do palco; dist em metros da câmera; null se está atrás da câmera
+const PV=V(0,0,0),naTela=i=>{const k=ks[i];if(!k)return null;PV.copy(k.g.position);PV.y+=.6;const dist=PV.distanceTo(C.position);PV.project(C);if(PV.z>1||PV.z<-1)return null;return{x:(PV.x+1)/2*F.w,y:(1-PV.y)/2*F.h,dist,dentro:Math.abs(PV.x)<=1&&Math.abs(PV.y)<=1}};
+// versões para o dono escolher: guardadas no aparelho e avisadas ao app
+const opcao=(c,p)=>{if(c in OPC)return OPC[c];let v=null;try{v=localStorage.getItem('kart.op.'+c)}catch(e){}return v==null?p:v};
+const setOpcao=(c,v,quieto)=>{v=String(v);if(opcao(c)===v&&c in OPC)return v;OPC[c]=v;try{localStorage.setItem('kart.op.'+c,v)}catch(e){}if(!quieto)manda({tipo:'kart:opcao',chave:c,valor:v});for(const f of HOOK.opcao)try{f(c,v)}catch(e){console.error(e)}return v};
+// patrocinadores: do app; fora dele, exemplos (patro.exemplo diz). Piloto não tem número: o que existe é o número do KART da folha (d.n, PK.tabela().linhas[i].kart)
+let PATRO=null,EU=null,CAMP='';const COTAS=['ouro','prata','bronze'];
+const PATX=[{texto:'SUA MARCA',sub:'cota ouro',cor:'#14090a',fundo:'#ffd500',cota:'ouro',exemplo:true},{texto:'SEU APOIO',sub:'cota prata',cor:'#ffffff',fundo:'#1f6fd6',cota:'prata',exemplo:true},{texto:'AMIGO DO KART',sub:'cota bronze',cor:'#1b1312',fundo:'#ffffff',cota:'bronze',exemplo:true}];
+const patros=()=>PATRO||(EMB?[]:PATX);
+const ps=new Map(),el=$('c');let pd=0;el.onpointerdown=e=>{if(e.isPrimary)ps.clear();ps.set(e.pointerId,[e.clientX,e.clientY]);try{el.setPointerCapture(e.pointerId)}catch(x){}pd=0};
+el.onpointermove=e=>{const p=ps.get(e.pointerId);if(!p)return;if(cam==='cima'&&Math.hypot(e.clientX-p[0],e.clientY-p[1])>8){cam='livre';orb.e=1.3;orb.a=0;ui()}if(cam!=='livre')return;idle=false;const dx=e.clientX-p[0],dy=e.clientY-p[1];ps.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ps.size===1){orb.a-=dx*.006;orb.e=cl(orb.e+dy*.005,.05,1.5)}else{const[a,b]=[...ps.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)orb.d=cl(orb.d*pd/d,16,420);pd=d;const c=Math.cos(orb.a),s=Math.sin(orb.a),k=orb.d*.0009;orb.c.x=cl(orb.c.x-(dx*c+dy*s)*k,-130,130);orb.c.z=cl(orb.c.z-(-dx*s+dy*c)*k,-150,110)}};
+el.onpointerup=el.onpointercancel=e=>{ps.delete(e.pointerId);pd=0};el.onwheel=e=>{e.preventDefault();idle=false;if(cam==='livre')orb.d=cl(orb.d*Math.exp(e.deltaY*.001),16,420)};
+// ---------- iPhone/Safari: nada de zoom por pinça ou toque duplo, nem de a página "puxar" ----------
+for(const n of['gesturestart','gesturechange'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault());el.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.cancelable&&(e.touches.length>1||!e.target.closest('.pai,input')))e.preventDefault()},{passive:false}); // só o que rola de verdade recebe o arrasto, e só de um dedo (dois dedos ampliavam a página)
+{const re=()=>{F.med=true},gira=()=>{re();setTimeout(re,250);setTimeout(re,700)};addEventListener('orientationchange',gira);addEventListener('pageshow',()=>{re();liga()})} // o Safari ainda informa o tamanho antigo logo depois de girar
+// ================= conversa com o app: baterias, elos, ranking e anúncios de fora (PK.api e postMessage) =================
+const EMB=/(?:^|[#,&])embutida\b/.test(location.hash),MAE=window.parent!==window?window.parent:null,LOCAL=location.protocol==='file:';
+let arT=0,deit=innerWidth>innerHeight;const semArea=()=>{for(const c of'trbl')document.documentElement.style.removeProperty('--a'+c)};
+addEventListener('resize',()=>{const d=innerWidth>innerHeight;if(d===deit)return;deit=d;if(performance.now()-arT>400)semArea()}); // girou: volta às margens do aparelho até o app mandar outras (se ele acabou de mandar, são as novas)
+const manda=m=>{if(MAE)try{MAE.postMessage(m,LOCAL?'*':location.origin)}catch(e){}};
+const tel=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n),num=v=>{if(typeof v==='string'&&v.trim())v=+v;return typeof v==='number'&&isFinite(v)?v:null};
+const dataBR=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(v||'');return m?`${m[3]}/${m[2]}/${m[1]}`:tel(v,16)};
+// lê uma bateria do app, piloto por piloto: conserta o que dá (o que faltou sai como "—"), avisa o que mexeu em nt e só recusa se sobrarem menos de 2 na pista
+function leBateria(b,i,nt){const tit=tel(b&&b.titulo,40)||'Bateria '+(i+1),erro=m=>{throw new Error(tit+': '+m)},nota=m=>nt.push(tit+': '+m);if(!b||!Array.isArray(b.resultados))erro('sem resultados');
+ const vis=new Set(),fora=[],P=[],med=a=>{a=a.filter(x=>x>0&&isFinite(x)).sort((x,y)=>x-y);return a.length?a[a.length>>1]:0};
+ b.resultados.slice(0,60).forEach((r,j)=>{if(!r||typeof r!=='object'){nota('linha '+(j+1)+' ilegível');return}
+  let nome=tel(r.nome,24);if(!nome||nome==='__proto__')nome='Piloto '+(j+1);if(vis.has(nome)){const a=nome;let k=2;while(vis.has(nome=a.slice(0,20)+' ('+k+')'))k++;nota('nome repetido: '+a)}vis.add(nome);
+  let pos=num(r.pos);if(pos!=null&&pos<1)pos=null;const v=Math.max(0,Math.round(num(r.voltas)||0)),pen=Math.max(0,Math.round(num(r.pen)||0));let laps=v+pen,tot=(num(r.total)||0)/1000,best=(num(r.melhor)||0)/1000,bl=Math.round(num(r.melhorVolta)||0);
+  if(laps<1){if(pos!=null)nota(nome+' está sem voltas, entrou como NC');fora.push({n:nome,t:'não completou volta'});return}
+  if(laps>120){nota(nome+' tem voltas demais, ficou fora');fora.push({n:nome,p:pos,t:'fora do replay'});return}
+  if(!(tot>0&&tot/laps>=15&&tot/laps<=400&&tot<=5400)){if(tot>0||pos!=null)nota(nome+(tot>0?' com tempo total impossível':' sem tempo total'));tot=0}
+  P.push({name:nome,n:tel(r.kart,3),laps,of:v,pen,tot,best:best>=10&&best<=400?best:0,bl:bl>=1&&bl<=laps?bl:0,nc:pos==null?1:0,p:pos})});
+ const cla=P.filter(d=>!d.nc).sort((x,y)=>x.p-y.p),nc=P.filter(d=>d.nc).sort((x,y)=>y.laps-x.laps||(x.tot||1e9)-(y.tot||1e9)),L=[...cla,...nc];
+ for(const d of L.splice(16)){nota(d.name+' ficou fora: cabem 16 karts');fora.push({n:d.name,p:d.p,t:'fora do replay'})}
+ if(L.length<2)erro('menos de 2 pilotos com voltas');
+ const rit=med(L.map(d=>d.tot/d.laps))||med(L.map(d=>d.best))*1.03;if(!rit)erro('nenhum tempo');
+ // total muito longe do ritmo dos outros é erro de digitação
+ for(const d of L)if(!d.nc&&d.tot&&(d.tot/d.laps>rit*1.7||d.tot/d.laps<rit*.6)){nota('o tempo total de '+d.name+' não bate com o dos outros');d.tot=0}
+ L.forEach((d,j)=>{
+  if(d.best&&d.tot){if(d.best>d.tot/d.laps+.002&&d.pen&&d.of>0&&d.best<=d.tot/d.of+.002)d.laps=d.of; // a volta tirada talvez não esteja no tempo total
+   if(d.best>d.tot/d.laps+.002||d.best<d.tot/d.laps*.4){nota('melhor volta de '+d.name+' não combina com o tempo total');d.best=0}}
+  d.bl=d.best&&d.bl<=d.laps?d.bl:0;d.ts=d.tot;
+  if(!d.ts){let x=d.laps*rit;if(!d.nc){const a=L[j-1],q=L.slice(j+1).find(z=>!z.nc&&z.tot&&z.laps===d.laps);if(q)x=Math.min(x,q.tot-GAP);if(a&&a.laps===d.laps)x=Math.max(x,a.ts+GAP)}d.ts=d.best?Math.max(x,d.best*d.laps*1.002):x} // estimado: só move o kart
+  if(d.laps===1&&d.best)d.ts=d.best; // uma volta só: o tempo dela é o que vale na cena
+  d.bs=Math.min(d.best||1e9,d.ts/d.laps);d.bls=d.bl||Math.max(1,Math.round(d.laps*.6));d.tot=d.tot||Infinity;d.best=d.best||Infinity;d.bl=d.bl||Infinity});
+ return monta(tit,L,{id:tel(b.id,80)||'b'+i,data:dataBR(b.data),teste:false,fora})}
+// dentro do app, se nada do que veio serve, a pista abre livre: nunca a corrida de teste no lugar da pedida
+const VAZIA=()=>monta('Sem bateria',[{name:'—',n:'',laps:1,of:0,pen:0,tot:Infinity,best:Infinity,bl:Infinity,ts:56,bs:56,bls:1}],{id:'',data:'',teste:false,fora:[],vazia:true});
+const NAODEU='Não consegui montar esta bateria.';let recusadas=[];
+let chave='',pend=null,aberta=false; // pend: pacotes que chegaram antes de a página ficar pronta
+const lista=()=>HEAT.filter(h=>!h[3].vazia).map(h=>({id:h[3].id,titulo:h[0],data:h[3].data,teste:h[3].teste})),diz=x=>{if(window.HUD&&HUD.avisa)HUD.avisa(x)};
+const corOk=c=>typeof c==='string'&&window.CSS&&CSS.supports('color',c)?c:undefined,imgOk=u=>{if(typeof u!=='string'||!u)return;if(/^(data:image\/|blob:)/.test(u))return u;try{const l=new URL(u,document.baseURI);if(l.origin===location.origin&&l.protocol===location.protocol)return l.href}catch(e){}};
+const abre=id=>{const i=HEAT.findIndex(h=>h[3].id===String(id));if(i<0){diz(HEAT[0][3].vazia||recusadas.some(q=>q.id===String(id))?NAODEU:'Essa bateria não está na lista.');return Promise.resolve(false)}cam='tv';idle=false;return troca('replay',i)};
+async function dados(p){const av=[],nt=[];if(!p||typeof p!=='object')return{ok:false,avisos:['pacote vazio'],baterias:lista()};
+ if(!aberta){pend={...pend,...p};return{ok:true,avisos:[],baterias:lista(),espera:true}}
+ try{
+  if(p.area===null)semArea();if(p.area&&typeof p.area==='object'){arT=performance.now();for(const c of'trbl'){const v=num(p.area[c]);if(v!=null)document.documentElement.style.setProperty('--a'+c,cl(v,0,120)+'px')}}
+  if('ranking'in p||'campeonato'in p){const q=p.ranking;CAMP=tel(p.campeonato,30)||tel(q&&q.titulo,30)}
+  if('eu'in p)EU=tel(p.eu,24)||null;if(/^[abc]$/.test(p.hud||''))setOpcao('hud',p.hud,true);if(/^[abc]$/.test(p.skindono||''))window.PK.skindono=p.skindono;if(typeof p.dono==='string'&&p.dono)window.PK.dono=tel(p.dono,24); // skin exclusiva do dono do app (m_kart.js)
+  if('anuncios'in p){const L=(Array.isArray(p.anuncios)?p.anuncios:[]).slice(0,16).map(a=>a&&typeof a==='object'&&{id:tel(a.id,40)||undefined,texto:tel(a.texto,40),sub:tel(a.sub,40)||undefined,cor:corOk(a.cor),fundo:corOk(a.fundo),img:imgOk(a.img),cota:COTAS.includes(a.cota)?a.cota:'prata'}).filter(a=>a&&(a.texto||a.img));PATRO=L.length?L.map((a,i)=>[a,i]).sort((x,y)=>COTAS.indexOf(x[0].cota)-COTAS.indexOf(y[0].cota)||x[1]-y[1]).map(x=>x[0]):null}
+  const mE='elos'in p,mB='baterias'in p,ch=JSON.stringify([mE?p.elos:0,mB?p.baterias:0]);
+  if((mE||mB)&&ch!==chave){chave=ch;const era=mode,id0=HEAT[heat][3].id;
+   if('elos'in p){const e=p.elos;ELOS=null;if(e&&typeof e==='object'){ELOS={};for(const n of Object.keys(e)){const v=num(e[n]),k=tel(n,24);if(v!=null&&k&&k!=='__proto__')ELOS[k]=cl(Math.round(v),0,9)}}}
+   if(mB){recusadas=[];const L=[],ids=new Set();if(Array.isArray(p.baterias))p.baterias.slice(0,80).forEach((b,i)=>{try{const h=leBateria(b,i,nt);while(ids.has(h[3].id))h[3].id+='+';ids.add(h[3].id);L.push(h)}catch(e){av.push(e.message);recusadas.push({id:tel(b&&b.id,80),titulo:tel(b&&b.titulo,40),motivo:e.message})}});
+    const nada=!L.length&&Array.isArray(p.baterias)&&(EMB||p.baterias.length>0);if(nada&&p.baterias.length)av.push(EMB?'nenhuma bateria serviu: pista livre':'mostrando as baterias de teste');poeBaterias(L.length?L:nada&&EMB?[VAZIA()]:TESTE);DIN.limpa();PREP++;pe.hidden=true}
+   if(HEAT[0][3].teste){A='Matheus';B='Junior'}else{if(!NAMES.includes(A))A=NAMES[0]||'';if(!NAMES.includes(B)||B===A)B=NAMES.find(n=>n!==A)||''}
+   const j=HEAT.findIndex(h=>h[3].id===id0);heat=Math.max(0,j);if(era==='replay'){mode='pista';cam='livre';RIT=1;rate=1;setup();if(j>=0&&!(p.abrir&&p.abrir.bateria!=null))troca('replay',j)}else{if(era==='fantasma'&&NAMES.length<2)mode='pista';setup()}esquenta()}
+  if('ranking'in p&&window.PK.placas){const q=p.ranking,L=q&&Array.isArray(q.linhas)?q.linhas.slice(0,40).map((l,i)=>({pos:num(l&&l.pos)??i+1,nome:tel(l&&l.nome,24),pts:num(l&&l.pts)??0})).filter(l=>l.nome):[];
+   window.PK.placas.setRanking(L.length?{titulo:tel(q.titulo,30)||'CLASSIFICAÇÃO',legenda:tel(q.legenda,60),linhas:L}:null);
+   try{window.PK.telaoDados=L.length?{tabela:L.map(l=>({nome:l.nome,pontos:l.pts,elo:ELOS&&tem(ELOS,l.nome)?ELOS[l.nome]:null})),etapa:tel(q.legenda,40)}:null}catch(e){}}
+  if('anuncios'in p&&window.PK.placas){const L=Array.isArray(p.anuncios)?p.anuncios.slice(0,16).map(a=>a&&{texto:tel(a.texto,40),sub:tel(a.sub,40)||undefined,cor:corOk(a.cor),fundo:corOk(a.fundo),img:imgOk(a.img),cota:COTAS.includes(a.cota)?a.cota:undefined}).filter(a=>a&&(a.texto||a.img)):[];window.PK.placas.setAnuncios(L.length?L:null)}
+  HOOK.dados.forEach(f=>f());if(av.length)diz(HEAT[0][3].vazia?NAODEU:av[0]+(av.length>1?` (e mais ${av.length-1})`:'')+'.');frame(0);
+  if(p.abrir&&p.abrir.bateria!=null&&!await abre(p.abrir.bateria))av.push('não abriu a bateria pedida');
+ }catch(e){console.warn('dados do app',e);av.push('dados com problema');diz('Não deu para ler os dados do app.');return{ok:false,avisos:av,baterias:lista()}}
+ return{ok:!av.length,avisos:[...av,...nt],baterias:lista(),recusadas}}
+const API={dados,abrir:abre,baterias:lista,pausa:()=>{pausado=true;liga()},segue:()=>{pausado=false;F.med=true;liga()},sair:()=>manda({tipo:'kart:sair'}),embutida:EMB};
+addEventListener('message',e=>{const m=e.data;if(!MAE||e.source!==MAE||e.origin!==location.origin&&!(LOCAL&&(e.origin==='null'||e.origin==='file://')))return;if(!m||typeof m!=='object')return;
+ if(m.tipo==='kart:dados')dados(m).then(r=>{if(!r.espera)manda({tipo:'kart:recebido',...r})});else if(m.tipo==='kart:pausa')API.pausa();else if(m.tipo==='kart:segue')API.segue()});
+// o iframe foi tirado da página: devolve a memória da placa na hora (o iPhone demora a soltar e derruba a aba na terceira abertura)
+if(EMB)addEventListener('pagehide',e=>{if(!e.persisted){pausado=true;liga();try{R.forceContextLoss()}catch(x){}}});
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){play=false;idle=false}
+window.PK={api:API,DIN,get dir(){return DIR},cmd:CMD,setSeq,get seq(){return SEQ},ritmo,get ritmoEsc(){return RIT},filma,get salto(){return F.salto},get saltos(){return F.saltos},get tela(){return clock},
+ get fim(){return mode==='replay'?FIM[heat]:0},get enquadre(){return ENQ},set enquadre(v){ENQ.x=v&&+v.x||0;ENQ.y=v&&+v.y||0},naTela,tabela,opcao,setOpcao,patros,get eu(){return EU},get campeonato(){return CAMP||undefined},momentos:()=>[],gancho:{bateria:f=>{DIN.troca(f);if(ks.length){DIN.limpa();religa()}}},
+ abreNoApp:rota=>{manda({tipo:'kart:abrir',rota:tel(rota,80)});return EMB},get kartFn(){return KART},set kartFn(f){KART=f},resetar:()=>setup(),resize:()=>{F.w=0;F.med=true;frame(0)},perf:PERF,sonda,get relogio(){return RELOGIO},eloDe,get eloExemplo(){return !ELOS},rotulo,quadro:d=>frame(d),
+ qual:{n:2,nomes:['Baixa','Média','Alta','Ultra'],auto:true,aoMudar:[],set(n){n=Math.max(0,Math.min(3,n|0));if(n===this.n)return;this.n=n;this.aoMudar.forEach(f=>f(n));PERF.nivel=n;frame(0)}},
+ T3,S,R,C,V,$,cl,rr,rnd,esc,m,px,at,PX,LEN,N,DS,W,PT,TG,CURV,OFF,CV,PIT,BLD,LOT,TVC,B0,BD,BL,box0,START,LUZ,HEAT,BEST,NUM,ELOH,PAL,FONT,SUN,sun,skyMat,
+ std,add,cvs,tex,sign,label,inst,merge,TF,rb,limb,box,cyl,strip,flat,noise,detail,get asph(){return asph()},get conc(){return conc()},white,blk,met,side,ptAt,pose,posOf,timeOf,outside,clear,inPoly,curva,WIDE,dist,lapNow,f3,cor,light,
+ GRS,grp,HOOK,eye,look,orb,get mode(){return mode},get cam(){return cam},get t(){return t},get play(){return play},get rate(){return rate},get heat(){return heat},get foc(){return foc},get orbita(){return idle},get ks(){return ks},get vel(){return vel},get TT(){return TT},
+ off:n=>{const g=GRS[n];if(g){S.remove(g);g.traverse(o=>{o.geometry&&o.geometry.dispose()})}},refresh:()=>{R.shadowMap.needsUpdate=true;frame(0)},redraw:()=>frame(0),
+ toggle:(txt,on,fn)=>{const b=document.createElement('button');b.textContent=txt;b.setAttribute('aria-pressed',on);b.onclick=()=>{on=!on;b.setAttribute('aria-pressed',on);fn(on);frame(0)};const x=$('ext');if(x)x.appendChild(b);return b}};
+window.pista={vel,perto:(n,a,e,d)=>{const k=ks.find(q=>q.n===n)||ks[0];orb.c.copy(k.g.position);orb.c.y=0;orb.a=a;orb.e=e;orb.d=d;cam="livre";idle=false;frame(0)},go:o=>{idle=false;if(o.bat!=null)heat=o.bat;if(o.a)A=o.a;if(o.b)B=o.b;if(o.mode||o.bat!=null||o.a||o.b){if(o.mode){mode=o.mode;if(RIT==='auto'){RIT=1;rate=1}}setup()}if(o.ritmo!=null)ritmo(o.ritmo);if(o.cam)cam=o.cam;if(o.foc)foc=o.foc;if(o.orb)Object.assign(orb,o.orb);if(o.t!=null)t=o.t;play=!!o.play;uiSe();frame(0)},CV,LEN,TT,HEAT,dist,TVC,info:()=>R.info.render};
+// ================= carga: chamada pelo carregador da página depois do último módulo =================
+const PARADO=location.hash.includes('parado'),folga=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:500}):f=>setTimeout(()=>f({timeRemaining:()=>4,didTimeout:true}),40);
+// objetos parados não refazem a matriz a cada quadro. Quem se mexe sozinho deve ter userData.movel=true; se alguém esquecer, a ronda (8 por quadro) descobre e solta o objeto
+const FIXO=[];let ronda=0;
+function congela(){const k=new Set(ks.map(z=>z.g));const anda=o=>{if(k.has(o)||o.userData.movel)return;if(o!==S&&o.matrixAutoUpdate&&!o.isLight&&!o.isCamera){o.updateMatrix();o.matrixAutoUpdate=false;const p=o.position,q=o.quaternion,s=o.scale;FIXO.push({o,v:new Float64Array([p.x,p.y,p.z,q.x,q.y,q.z,s.x,s.y,s.z])})}for(const c of o.children)anda(c)};anda(S);
+ // material transparente de dois lados era desenhado em dois passes, e o three refazia a chave do programa duas vezes por quadro para cada um
+ S.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m.transparent&&m.side===T3.DoubleSide)m.forceSinglePass=true});S.updateMatrixWorld(true);
+ HOOK.frame.push(()=>{for(let i=Math.min(8,FIXO.length);i-->0;){ronda=(ronda+1)%FIXO.length;const f=FIXO[ronda],o=f.o,v=f.v,p=o.position,q=o.quaternion,s=o.scale;if(p.x!==v[0]||p.y!==v[1]||p.z!==v[2]||q.x!==v[3]||q.y!==v[4]||q.z!==v[5]||s.x!==v[6]||s.y!==v[7]||s.z!==v[8]){o.matrixAutoUpdate=true;FIXO[ronda]=FIXO[FIXO.length-1];FIXO.pop();if(!FIXO.length)return}}})}
+const PRE=[],LIGA=[];const texDe=(o,X)=>{const m=o.material,poe=x=>{if(x&&x.isTexture&&!x.isRenderTargetTexture&&!x.isCubeTexture&&x.version>0&&x.image)X.add(x)};if(m)for(const a of Array.isArray(m)?m:[m]){for(const c in a)poe(a[c]);if(a.uniforms)for(const c in a.uniforms)poe(a.uniforms[c].value)}};
+const texturas=()=>{const X=new Set();S.traverse(o=>texDe(o,X));for(const t of X){if(!t.__fila){t.__fila=1;t.addEventListener('dispose',()=>{t.__solta=1})}PRE.push(t)}};
+// objetos com material: primeiro os que a câmera atual enxerga, depois o resto (um por material e tipo de malha)
+const VER=[],RESTO=[];function separa(){const fr=new T3.Frustum().setFromProjectionMatrix(new T3.Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse)),X=new Set(),poe=(o,L)=>{const m=o.material;if(!m)return;const c=(Array.isArray(m)?m.map(a=>a.uuid).join():m.uuid)+o.type+!!o.isInstancedMesh+!!o.instanceColor+!!(o.geometry&&o.geometry.attributes.color)+o.receiveShadow;if(!X.has(c)){X.add(c);L.push(o)}};
+ const anda=o=>{if(!o.visible)return;if(o.material&&(!o.frustumCulled||!o.geometry||fr.intersectsObject(o)))poe(o,VER);for(const c of o.children)anda(c)};VER.length=RESTO.length=0;anda(S);S.traverse(o=>poe(o,RESTO))}
+// os nomes dos karts (rótulos) são desenhados à parte, direto na tela e sem as luzes da cena: compilam assim também
+// compila um objeto (o three aceita qualquer coisa com traverse); devolve os programas novos
+const UM={o:null,traverse(f){f(this.o)},traverseVisible(){}},feitos=new Set(),NADA=new T3.Scene(),compila=(o,rt)=>{const a=R.getRenderTarget(),ro=rt&&o.isSprite&&o.material.depthTest===false&&o.material.toneMapped===false;UM.o=o;R.setRenderTarget(ro?null:rt);try{R.compile(UM,C,ro?NADA:S)}catch(e){console.warn('pré-compilação',e)}R.setRenderTarget(a);const n=[];for(const p of R.info.programs)if(!feitos.has(p)){feitos.add(p);n.push(p)}return n};
+const alvoDe=()=>{const Z=window.PK.render;return(Z&&Z.usaAlvo?Z.usaAlvo():window.PK.qual.n>0)?new T3.WebGLRenderTarget(4,4):null};
+// nas folgas do navegador: liga os programas e sobe as texturas que ainda não apareceram (senão a primeira troca de câmera engasga) e prepara as baterias do Replay
+const esquenta=()=>{if(PARADO)return;const p=d=>{if(document.hidden){setTimeout(()=>folga(p),800);return}if(!DIN.aquece(Math.max(1.5,Math.min(6,d.timeRemaining()-1))))folga(p)};folga(p)};
+// HOOK.folga: tarefas grandes para depois da primeira imagem; cada função recebe quantos ms tem e devolve false enquanto não acabou
+const FOLGA=[];function depoisDaCarga(){FOLGA.push(...HOOK.folga);texturas();const rt=alvoDe();const passo=d=>{if(document.hidden||GLX.isContextLost()){setTimeout(()=>folga(passo),500);return}
+  const ms=Math.min(6,d.timeRemaining()-1);if(ms>1.5||d.didTimeout){if(LIGA.length){const p=LIGA[LIGA.length-1];if(!R.info.programs.includes(p))LIGA.pop();else if(p.isReady()){LIGA.pop();p.getUniforms()}}else if(RESTO.length)LIGA.push(...compila(RESTO.pop(),rt));else if(PRE.length){const t=PRE.pop();if(!t.__solta)R.initTexture(t)}else if(!(PARADO||DIN.aquece(Math.max(1.5,ms))));else if(PARADO||!FOLGA.length){window.PK.folgado=true;return}else{let f=true;try{f=FOLGA[0](ms)!==false}catch(e){console.error(e)}if(f)FOLGA.shift()}}folga(passo)};setTimeout(()=>folga(passo),PARADO?0:1200)}
+// espera a placa terminar o que já foi pedido, sem travar a página (a barra e o toque continuam)
+const placa=async()=>{if(PARADO||!GLX.fenceSync||GLX.isContextLost())return;const f=GLX.fenceSync(GLX.SYNC_GPU_COMMANDS_COMPLETE,0),c0=performance.now();GLX.flush();while(f&&performance.now()-c0<6000&&!GLX.isContextLost()){const v=GLX.clientWaitSync(f,0,0);if(v===GLX.ALREADY_SIGNALED||v===GLX.CONDITION_SATISFIED||v===GLX.WAIT_FAILED)break;await new Promise(q=>setTimeout(q,10))}if(f)GLX.deleteSync(f)};
+window.PK.compila=o=>{const Z=window.PK.render;if(Z&&Z.varre)Z.varre();o.traverse(q=>{if(q.material)RESTO.push(q)})}; // varre: o m_render.js ajusta o material antes, senão compilava duas vezes
+window.PK.carga={async termina(avanca,respira){
+  manda({tipo:'kart:pronta'}); // já dá para receber: se o app responder logo, a primeira imagem sai com os dados dele
+  if(!ks.length)setup();else religa();
+  F.segura=2;if(EMB&&MAE)for(let i=0;i<25&&!pend;i++)await new Promise(q=>setTimeout(q,10));
+  aberta=true;if(pend){const p=pend;pend=null;const r=await dados(p);manda({tipo:'kart:recebido',...r})}
+  frame(0); // posiciona tudo e roda os ganchos, ainda sem desenhar
+  avanca(.04);await placa();
+  // compila só o que aparece na primeira vista, em fatias; o resto fica para as folgas, depois da primeira imagem
+  separa();const rt=alvoDe();let c=performance.now();const fimE=c+8000;
+  for(let i=0;i<VER.length;i++){for(const p of compila(VER[i],rt)){while(!p.isReady()&&performance.now()<fimE)await new Promise(q=>setTimeout(q,8));p.getUniforms()}
+   if(performance.now()-c>24){avanca(.05+.85*i/VER.length);await respira();c=performance.now()}}
+  if(rt)rt.dispose();
+  {const X=new Set();for(const o of VER)texDe(o,X);const n=X.size;let i=0;for(const t of X){R.initTexture(t);i++;if(performance.now()-c>16){avanca(.9+.1*i/n);await respira();c=performance.now()}}}
+  await placa();
+  F.segura=0;F.ja=true;F.med=true;if(!window.PK.luz)R.shadowMap.needsUpdate=true;congela(); // com o m_luz.js a sombra já foi assada no quadro acima; pedir de novo assava tudo duas vezes
+ 
+  frame(0);
+  // a tela de carga só sai quando a placa terminou o primeiro quadro (a barra continua andando; antes a página parava aqui sem aviso)
+  await placa();
+  HOOK.pronto.forEach(f=>f());ligado=!PARADO;liga();manda({tipo:'kart:visivel'});depoisDaCarga()}};
+const religa=()=>{for(let i=0;i<ks.length;i++)ks[i].bt=mode==='replay'?DIN.bateria(heat).K[i]:DIN.volta(ks[i].n,ks[i].lt,mode==='fantasma'?(i?.8:-.8):0,mode==='pista')}; // as bordas da pista mudam com o m_pistasup: relê as tabelas
+setup();
+}</script>
+<script type="modulo" src="m_corrida.js"></script>
+<script type="modulo" src="m_qual.js"></script>
+<script type="modulo" src="elokit.js"></script>
+<script type="modulo" src="m_kart.js"></script>
+<script type="modulo" src="m_pistasup.js"></script>
+<script type="modulo" src="m_gente_dados.js"></script>
+<script type="modulo" src="m_boxes.js"></script>
+<script type="modulo" src="m_arco.js"></script>
+<script type="modulo" src="m_entorno.js"></script>
+<script type="modulo" src="m_placas.js"></script>
+<script type="modulo" src="m_junta.js"></script>
+<script type="modulo" src="m_telao.js"></script>
+<script type="modulo" src="m_noite.js"></script>
+<script type="modulo" src="m_luz.js"></script>
+<script type="modulo" src="m_som.js"></script>
+<script type="modulo" src="m_fx.js"></script>
+<script type="modulo" src="m_diretor.js"></script>
+<script type="modulo" src="m_hud.js"></script>
+<script type="modulo" src="m_render.js"></script>
+<script>(async()=>{const D=document,L=[...D.querySelectorAll('script[type=modulo]')],b=D.getElementById('cargab');
+if(/(^|[#,&])embutida\b/.test(location.hash))D.documentElement.classList.add('emb');
+// a barra anda para o alvo em ms milissegundos; quem anima é o compositor, então ela segue mesmo com um módulo pesado ocupando a página
+let ja=0;const av=(x,ms=250)=>{x=Math.max(ja,Math.min(1,x));ja=x;if(b){b.style.transitionDuration=ms+'ms';b.style.transform='scaleX('+Math.max(.02,x)+')'}avisa(x)};
+// etapa em palavras: na tela de carga (#cargat, se existir) e para o app (kart:progresso {p,texto})
+let etapa='Abrindo o kartódromo…',ult=-1,ulT='';const ETAPA={'m_kart.js':'Montando os karts…','m_pistasup.js':'Pintando a pista…','m_boxes.js':'Abrindo os boxes…','m_entorno.js':'Plantando as árvores…','m_luz.js':'Acertando a luz…'};
+const avisa=x=>{if(x-ult<.015&&etapa===ulT)return;ult=x;ulT=etapa;const c=D.getElementById('cargat');if(c)c.textContent=etapa;D.dispatchEvent(new CustomEvent('kart:progresso',{detail:{p:x,texto:etapa}}));if(parent!==window)try{parent.postMessage({tipo:'kart:progresso',p:+x.toFixed(3),texto:etapa},location.protocol==='file:'?'*':location.origin)}catch(e){}};
+// peso de cada módulo na carga (ms medidos no computador de teste; o resto conta 15)
+const PESO={'three.js':60,'kart3d.js':40,'index.html':70,'m_kart.js':60,'m_pistasup.js':330,'m_boxes.js':190,'m_entorno.js':800,'m_render.js':60},pe=L.map(o=>PESO[o.getAttribute('src')||o.dataset.nome]||15),tot=pe.reduce((x,y)=>x+y,0);let fe=0,k=1.5;
+// respira: deixa o navegador pintar e atender o toque (com a aba oculta não há quadro, então o relógio decide)
+// só espera um quadro de verdade a cada ~60 ms; no resto devolve a vez ao navegador e volta na hora (esperar quadro em cada fatia custava ~0,5 s na abertura)
+let ultQ=0;const CAN=new MessageChannel,FIL=[];CAN.port1.onmessage=()=>{const f=FIL.shift();if(f)f()};
+const respira=()=>performance.now()-ultQ<60?new Promise(q=>{FIL.push(q);CAN.port2.postMessage(0)}):new Promise(q=>{let f=0;const v=()=>{if(!f){f=1;ultQ=performance.now();setTimeout(q,0)}};requestAnimationFrame(v);setTimeout(v,120)});
+if(location.protocol!=='file:')for(const s of L){const u=s.getAttribute('src');if(u){const l=D.createElement('link');l.rel='preload';l.as='script';l.href=u;D.head.appendChild(l)}}
+await respira();
+for(let i=0;i<L.length;i++){const o=L[i],u=o.getAttribute('src'),s=D.createElement('script'),c0=performance.now();etapa=ETAPA[u]||etapa;
+ if(pe[i]>100){av((fe+pe[i]*.92)/tot*.62,pe[i]*k);await respira()}
+ if(u)await new Promise(q=>{s.async=false;s.onload=q;s.onerror=()=>{console.error('não carregou: '+u);q()};s.src=u;D.body.appendChild(s)});
+ else{s.textContent=o.textContent+'\n//# sourceURL='+(o.dataset.nome||'modulo'+i+'.js');o.textContent='';D.body.appendChild(s)}
+ if(window.PK){PK.respira=respira;if(PK.espera){const e=PK.espera;PK.espera=null;try{await e}catch(x){console.error(x)}}} // módulo pesado pode se fatiar: PK.espera=(async()=>{…;await PK.respira();…})()
+ fe+=pe[i];if(pe[i]>100)k=Math.max(1,Math.min(12,(performance.now()-c0)/pe[i])); // aprende o ritmo deste aparelho
+ av(fe/tot*.62);if(pe[i]>30||i%3===2)await respira()}
+let ok=!!window.PK;etapa='Alinhando os karts no grid…';try{await PK.carga.termina(x=>av(.62+x*.38),respira)}catch(e){ok=ok&&PK.ks.length>0;console.error(e);setTimeout(()=>{throw e})}
+const c=D.getElementById('carga');if(!c)return;
+if(!ok&&window.HUD&&HUD.estado){HUD.estado(window.PK?'erro':'semgl');return}
+if(!ok){c.innerHTML='<div>NÃO DEU PARA ABRIR A PISTA<br><button type="button" style="margin-top:14px;background:#fff;color:#1b1312" onclick="location.reload()">Tentar de novo</button></div>';return}
+if(location.hash.includes('parado')){c.remove();return}av(1,120);c.style.pointerEvents='none';c.style.opacity=0;setTimeout(()=>c.remove(),320)})()</script>
+</body></html>
